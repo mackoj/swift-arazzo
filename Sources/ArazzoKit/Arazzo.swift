@@ -1,4 +1,4 @@
-@_exported import JSONPath
+@_exported public import JSONPath
 /// Namespace for the [Arazzo Specification](https://spec.openapis.org/arazzo/latest.html) types.
 ///
 /// ```swift
