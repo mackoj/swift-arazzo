@@ -1,4 +1,4 @@
-@_exported import ArazzoKit
+@_exported public import ArazzoKit
 
 /// A part of an Arazzo Description that a ``DocumentBuilder`` body can hold: ``Info``, ``Source``, ``Workflow`` or
 /// ``Components``.

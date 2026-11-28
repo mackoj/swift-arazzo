@@ -36,18 +36,21 @@ let package = Package(
             name: "ArazzoKit",
             dependencies: [
                 .product(name: "JSONPath", package: "swift-jsonpath")
-            ]
+            ],
+            swiftSettings: strictSettings
         ),
         .target(
             name: "ArazzoKitYAML",
             dependencies: [
                 "ArazzoKit",
                 .product(name: "YAML", package: "swift-yaml", condition: .when(traits: ["YAML"])),
-            ]
+            ],
+            swiftSettings: strictSettings
         ),
         .target(
             name: "ArazzoKitBuilder",
-            dependencies: ["ArazzoKit"]
+            dependencies: ["ArazzoKit"],
+            swiftSettings: strictSettings
         ),
         .testTarget(
             name: "ArazzoKitTests",
@@ -56,8 +59,19 @@ let package = Package(
                 "ArazzoKitYAML",
                 "ArazzoKitBuilder",
             ],
-            exclude: ["Fixtures"]
+            exclude: ["Fixtures"],
+            swiftSettings: strictSettings
         ),
     ],
     swiftLanguageModes: [.v6]
 )
+
+var strictSettings: [SwiftSetting] {
+    [
+        .strictMemorySafety(),
+        .enableUpcomingFeature("ExistentialAny"),
+        .enableUpcomingFeature("InternalImportsByDefault"),
+        .enableUpcomingFeature("MemberImportVisibility"),
+        .treatAllWarnings(as: .error),
+    ]
+}

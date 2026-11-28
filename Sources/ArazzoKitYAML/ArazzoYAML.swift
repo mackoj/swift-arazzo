@@ -1,12 +1,12 @@
 // YAML support is compiled only with the `YAML` package trait (on by default).
 #if YAML
-import ArazzoKit
+public import ArazzoKit
 import YAML
 
 #if canImport(FoundationEssentials)
-import FoundationEssentials
+public import FoundationEssentials
 #else
-import Foundation
+public import Foundation
 #endif
 
 extension Arazzo.Document {
