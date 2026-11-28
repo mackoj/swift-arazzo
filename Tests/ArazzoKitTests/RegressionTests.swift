@@ -106,3 +106,20 @@ struct RegressionTests {
         #expect(issues.errors.isEmpty, "\(issues.errors)")
     }
 }
+
+@Suite("YAML read as libyaml read it")
+struct LibyamlCompatibilityTests {
+    /// A closing bracket under its key is an error in strict YAML 1.2 but was read by Yams (libyaml) before 0.2.0,
+    /// and Arazzo documents written that way must keep decoding.
+    @Test func aFlowCollectionClosedAtItsKeysIndentationDecodes() throws {
+        let yaml = """
+            stepId: s
+            operationId: op
+            successCriteria: [
+              { condition: "$statusCode == 200" },
+            ]
+            """
+        let step = try decodeYAML(Arazzo.Step.self, yaml)
+        #expect(step.successCriteria?.first?.condition == "$statusCode == 200")
+    }
+}

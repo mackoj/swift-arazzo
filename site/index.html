@@ -488,7 +488,7 @@ let order      = try workflow.executionOrder(components: document.components)   
       <div class="code">
         <div class="bar"><span>Package.swift</span><button class="copy" type="button" data-copy="install-snippet">Copy</button></div>
 <pre><code class="swift" id="install-snippet" data-readme>dependencies: [
-    .package(url: "https://github.com/mackoj/swift-arazzo.git", from: "0.1.3"),
+    .package(url: "https://github.com/mackoj/swift-arazzo.git", from: "0.2.0"),
 ],
 targets: [
     .target(name: "MyTool", dependencies: [
@@ -500,9 +500,9 @@ targets: [
       </div>
       <div>
         <ul>
-          <li><strong>Swift 6.0+</strong> on Linux, macOS 13+, iOS 16+, tvOS 16+, watchOS 9+ and visionOS 1+.</li>
+          <li><strong>Swift 6.2+</strong> on Linux, macOS 26+, iOS 26+, tvOS 26+, watchOS 26+ and visionOS 26+.</li>
           <li><strong><code>ArazzoKit</code></strong>: models, expressions, evaluation and validation. Depends only on swift-jsonpath.</li>
-          <li><strong><code>ArazzoKitYAML</code></strong>: YAML decoding and encoding on Yams, behind the <code>YAML</code> package trait (on by default). Turn it off with <code>traits: []</code> to skip building Yams.</li>
+          <li><strong><code>ArazzoKitYAML</code></strong>: YAML decoding and encoding on <a href="https://github.com/mackoj/swift-yaml">swift-yaml</a> (pure Swift), behind the <code>YAML</code> package trait (on by default). Turn it off with <code>traits: []</code> to skip building swift-yaml.</li>
           <li><strong><code>ArazzoKitBuilder</code></strong>: a result-builder DSL that writes documents in Swift. Depends only on <code>ArazzoKit</code>.</li>
           <li>API reference on the <a href="https://swiftpackageindex.com/mackoj/swift-arazzo/documentation/arazzokit">Swift Package Index</a>; guide and examples in the <a href="https://github.com/mackoj/swift-arazzo#readme">README</a>.</li>
         </ul>

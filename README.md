@@ -35,14 +35,14 @@ cannot express.
   overrides, and a dependency-respecting step execution order.
 - A **result-builder DSL** (`ArazzoKitBuilder`) that writes documents in Swift with `if`, `for` and
   helper functions, producing a plain `Arazzo.Document`.
-- Optional **YAML** support (`ArazzoKitYAML`, built on [Yams](https://github.com/jpsim/Yams)) that
+- Optional **YAML** support (`ArazzoKitYAML`, built on [swift-yaml](https://github.com/mackoj/swift-yaml), pure Swift) that
   preserves key order, behind the `YAML` package trait (enabled by default).
 
 ## Installation
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/mackoj/swift-arazzo.git", from: "0.1.3"),
+    .package(url: "https://github.com/mackoj/swift-arazzo.git", from: "0.2.0"),
 ],
 targets: [
     .target(name: "MyTool", dependencies: [
@@ -53,22 +53,21 @@ targets: [
 ]
 ```
 
-Requires Swift 6.0+. Platforms: Linux, macOS 13+, iOS 16+, tvOS 16+, watchOS 9+, visionOS 1+.
+Requires Swift 6.2+. Platforms: Linux, macOS 26+, iOS 26+, tvOS 26+, watchOS 26+, visionOS 26+ (0.1.x supports
+macOS 13+ and Swift 6.0, on Yams).
 
 YAML support is the `YAML` [package trait](https://docs.swift.org/swiftpm/documentation/packagemanagerdocs/packagetraits),
-enabled by default. With Swift 6.1+, opt out to avoid building Yams; `ArazzoKitYAML` is then empty and
+enabled by default. Opt out to avoid building swift-yaml; `ArazzoKitYAML` is then empty and
 JSON remains available through `ArazzoKit`:
 
 ```swift
-.package(url: "https://github.com/mackoj/swift-arazzo.git", from: "0.1.3", traits: []),
+.package(url: "https://github.com/mackoj/swift-arazzo.git", from: "0.2.0", traits: []),
 ```
-
-Swift 6.0 has no package traits, so it always builds YAML support (`Package@swift-6.0.swift`).
 
 | Product         | Depends on                         | Purpose                                  |
 |-----------------|------------------------------------|------------------------------------------|
 | `ArazzoKit`     | [swift-jsonpath](https://github.com/mackoj/swift-jsonpath), FoundationEssentials | Models, expressions, evaluation, validation |
-| `ArazzoKitYAML` | `ArazzoKit`, Yams (`YAML` trait)   | YAML decoding/encoding                   |
+| `ArazzoKitYAML` | `ArazzoKit`, swift-yaml (`YAML` trait) | YAML decoding/encoding                   |
 | `ArazzoKitBuilder` | `ArazzoKit`                     | Result-builder DSL for writing documents |
 
 ## Usage
@@ -80,7 +79,7 @@ import ArazzoKit
 import ArazzoKitYAML
 
 let document = try Arazzo.Document(yaml: yamlString)          // YAML (or JSON) text
-let document = try Arazzo.Document(json: data)                // JSON, no Yams needed
+let document = try Arazzo.Document(json: data)                // JSON, no YAML library needed
 let document = try Arazzo.Document(contentsOf: data)          // sniffs JSON vs YAML
 
 // Or with any Decoder:
@@ -461,4 +460,4 @@ git switch main && swift package --package-path Benchmarks --allow-writing-to-pa
 git switch - && swift package --package-path Benchmarks benchmark baseline compare main
 ```
 
-CI runs on macOS and on Linux (Swift 6.0, 6.1 and 6.2), and checks the [architecture rules](docs/architecture-rules.md) on macOS. Pull requests also run the [swiftlang soundness checks](https://github.com/swiftlang/github-workflows) (swift-format, DocC, API breakage, YAML, shell, symlinks) and audit the workflows with actionlint and zizmor.
+CI runs on macOS and on Linux (Swift 6.2, 6.3 and 6.4), and checks the [architecture rules](docs/architecture-rules.md) on macOS. Pull requests also run the [swiftlang soundness checks](https://github.com/swiftlang/github-workflows) (swift-format, DocC, API breakage, YAML, shell, symlinks) and audit the workflows with actionlint and zizmor.

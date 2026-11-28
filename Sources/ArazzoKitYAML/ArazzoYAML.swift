@@ -1,7 +1,7 @@
-// YAML support is compiled only with the `YAML` package trait (always on with Swift 6.0).
+// YAML support is compiled only with the `YAML` package trait (on by default).
 #if YAML
 import ArazzoKit
-import Yams
+import YAML
 
 #if canImport(FoundationEssentials)
 import FoundationEssentials
@@ -14,8 +14,7 @@ extension Arazzo.Document {
     ///
     /// Map ordering in the source document is preserved.
     public init(yaml: String, options: Arazzo.DecodingOptions = .init()) throws {
-        let decoder = YAMLDecoder()
-        self = try decoder.decode(Self.self, from: yaml, userInfo: [Arazzo.DecodingOptions.key: options])
+        self = try ArazzoYAML.decode(Self.self, from: yaml, options: options)
     }
 
     /// Decodes an Arazzo Description from UTF-8 YAML (or JSON) data.
@@ -38,26 +37,27 @@ extension Arazzo.Document {
 
     /// Encodes the description as YAML, preserving field order.
     public func yamlString(sortKeys: Bool = false) throws -> String {
-        let encoder = YAMLEncoder()
-        encoder.options.sortKeys = sortKeys
-        encoder.options.allowUnicode = true
-        return try encoder.encode(self)
+        try ArazzoYAML.encode(self, sortKeys: sortKeys)
     }
 }
 
 /// A YAML coder for any Arazzo type (documents, workflows, steps, ...).
 public enum ArazzoYAML {
+    /// How documents are read: YAML 1.2, except that a flow collection's lines may sit at their parent's indentation
+    /// (a closing `]` under its key), as libyaml read them before 0.2.0.
+    static let yamlOptions = YAMLOptions(lenientFlowIndentation: true)
+
     public static func decode<T: Decodable>(
         _ type: T.Type, from yaml: String, options: Arazzo.DecodingOptions = .init()
     ) throws -> T {
-        try YAMLDecoder().decode(type, from: yaml, userInfo: [Arazzo.DecodingOptions.key: options])
+        try YAMLDecoder(options: yamlOptions, userInfo: [Arazzo.DecodingOptions.key: options]).decode(type, from: yaml)
     }
 
     public static func encode<T: Encodable>(_ value: T, sortKeys: Bool = false) throws -> String {
-        let encoder = YAMLEncoder()
-        encoder.options.sortKeys = sortKeys
-        encoder.options.allowUnicode = true
-        return try encoder.encode(value)
+        var options = YAMLEmitter.Options()
+        options.sortKeys = sortKeys
+        options.allowUnicode = true
+        return try YAMLEncoder(options: options).encode(value)
     }
 }
 #endif

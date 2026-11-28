@@ -52,17 +52,17 @@ import Foundation
 #endif
 ```
 
-### ArazzoKit imports only JSONPath and Foundation, ArazzoKitBuilder only ArazzoKit; Yams is imported only under `#if YAML`.
+### ArazzoKit imports only JSONPath and Foundation, ArazzoKitBuilder only ArazzoKit; swift-yaml's `YAML` is imported only under `#if YAML`.
 
-`imports-stay-within-budget`: ArazzoKit's dependency budget is swift-jsonpath alone, and YAML support stays behind the `YAML` package trait so a client that turns the trait off never builds Yams (CONSTRAINTS.md, "ArazzoKit dependency budget"). An extra import in ArazzoKit is an extra dependency for every client. ArazzoKitBuilder is a layer over ArazzoKit's value types: anything more would cost its users a dependency they did not choose.
+`imports-stay-within-budget`: ArazzoKit's dependency budget is swift-jsonpath alone, and YAML support stays behind the `YAML` package trait so a client that turns the trait off never builds swift-yaml (CONSTRAINTS.md, "ArazzoKit dependency budget"). An extra import in ArazzoKit is an extra dependency for every client. ArazzoKitBuilder is a layer over ArazzoKit's value types: anything more would cost its users a dependency they did not choose.
 
-**How to fix:** Implement the feature with the standard library, FoundationEssentials or JSONPath. Code that needs Yams belongs in ArazzoKitYAML, inside its `#if YAML` block, and ArazzoKitBuilder reaches JSONPath through ArazzoKit's re-export. A new dependency is a decision for the maintainer, recorded in `Package.swift`, `Package@swift-6.0.swift` and CONSTRAINTS.md first.
+**How to fix:** Implement the feature with the standard library, FoundationEssentials or JSONPath. Code that needs YAML belongs in ArazzoKitYAML, inside its `#if YAML` block, and ArazzoKitBuilder reaches JSONPath through ArazzoKit's re-export. A new dependency is a decision for the maintainer, recorded in `Package.swift` and CONSTRAINTS.md first.
 
 Bad:
 
 ```swift
 // Sources/ArazzoKit/Model/Document.swift
-import Yams
+import YAML
 ```
 
 Good:
@@ -71,7 +71,7 @@ Good:
 // Sources/ArazzoKitYAML/ArazzoYAML.swift
 #if YAML
 import ArazzoKit
-import Yams
+import YAML
 ```
 
 ## models
