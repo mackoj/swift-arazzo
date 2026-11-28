@@ -43,10 +43,14 @@ extension Arazzo.Document {
 
 /// A YAML coder for any Arazzo type (documents, workflows, steps, ...).
 public enum ArazzoYAML {
+    /// How documents are read: YAML 1.2, except that a flow collection's lines may sit at their parent's indentation
+    /// (a closing `]` under its key), as libyaml read them before 0.2.0.
+    static let yamlOptions = YAMLOptions(lenientFlowIndentation: true)
+
     public static func decode<T: Decodable>(
         _ type: T.Type, from yaml: String, options: Arazzo.DecodingOptions = .init()
     ) throws -> T {
-        try YAMLDecoder(userInfo: [Arazzo.DecodingOptions.key: options]).decode(type, from: yaml)
+        try YAMLDecoder(options: yamlOptions, userInfo: [Arazzo.DecodingOptions.key: options]).decode(type, from: yaml)
     }
 
     public static func encode<T: Encodable>(_ value: T, sortKeys: Bool = false) throws -> String {
