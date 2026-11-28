@@ -36,7 +36,7 @@ It runs that one benchmark under Instruments' Time Profiler and prints:
 - **Self**: the functions the samples were in. Standard library entries here say what kind of work dominates
   (`_swift_stdlib_getBinaryProperties` is Unicode property lookups, `_xzm_malloc` allocation, `swift_retain` reference
   counting).
-- **Inclusive**: the ArazzoKit, JSONPath and Yams functions with the most samples under them, which says whose work it
+- **Inclusive**: the ArazzoKit, JSONPath and swift-yaml functions with the most samples under them, which says whose work it
   is.
 
 The trace stays in `Benchmarks/.build/profiles/` to open in Instruments. package-benchmark's ARC and malloc counting
@@ -50,4 +50,4 @@ hooks run only while measuring, so the report leaves out samples inside them.
   than rebuilding it. See 0.1.1's release notes for the numbers.
 - **Avoid recomputing a derived value inside a loop**: a computed property such as `JSONSchema.properties` builds a
   new value on every read.
-- Decoding and encoding time is spent in Yams and swift-jsonpath, not here.
+- Decoding and encoding time is spent in swift-yaml and swift-jsonpath, not here.

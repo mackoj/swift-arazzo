@@ -23,8 +23,8 @@ Read `CONSTRAINTS.md` before writing code. Do not weaken it to make a change pas
 
 ## Build and test
 - `swift build` and `swift test`; one test with `swift test --filter <Suite>/<test>`. Pipe through `xcsift` (configured in `.xcsift.toml`) for compact errors.
-- CI (`.github/workflows/ci.yml`) runs macOS and Linux on Swift 6.0, 6.1 and 6.2: code must compile on 6.0 and without Apple-only Foundation.
-- Format before handing back Swift changes: `swift-format format --in-place --parallel --recursive Sources Tests Package.swift Package@swift-6.0.swift Architecture Benchmarks` (config in `.swift-format`). Use the Swift 6.3 toolchain's swift-format (`swiftly run swift-format … +6.3`): the format check runs 6.3, and other versions wrap lines differently.
+- CI (`.github/workflows/ci.yml`) runs macOS and Linux on Swift 6.2, 6.3 and 6.4: code must compile on 6.2 and without Apple-only Foundation.
+- Format before handing back Swift changes: `swift-format format --in-place --parallel --recursive Sources Tests Package.swift Architecture Benchmarks` (config in `.swift-format`). Use the Swift 6.3 toolchain's swift-format (`swiftly run swift-format … +6.3`): the format check runs 6.3, and other versions wrap lines differently.
 - Architecture rules: `swift test --package-path Architecture` (macOS only) runs the mechanical part of `CODING_STANDARDS.md` and `CONSTRAINTS.md` as [swift-llm-check](https://github.com/mackoj/swift-llm-check) rules, listed in `docs/architecture-rules.md`. A failure prints the rule, why it exists and how to fix it: fix the code, never add a baseline. A new or changed rule needs its rationale and bad and good examples, a `DetectorTests` case, and `LLM_CHECK_RECORD=1 swift test --package-path Architecture` to regenerate the document.
 - Benchmarks: `swift package --package-path Benchmarks benchmark`. A change made for speed or memory states its before and after in the pull request; a change to a hot path (parsing, decoding, validation) checks it did not regress. Measuring, comparing and profiling: `docs/performance.md`.
 - Merging and releasing: `docs/releasing.md`.

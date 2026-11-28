@@ -1,4 +1,4 @@
-// swift-tools-version: 6.1
+// swift-tools-version: 6.2
 import PackageDescription
 
 // swift-arazzo's benchmarks, on ordo-one/package-benchmark (https://www.swift.org/blog/benchmarks/). A separate
@@ -6,7 +6,7 @@ import PackageDescription
 // `swift package --package-path Benchmarks benchmark`.
 let package = Package(
     name: "Benchmarks",
-    platforms: [.macOS(.v15)],
+    platforms: [.macOS(.v26)],
     dependencies: [
         .package(name: "swift-arazzo", path: ".."),
         .package(url: "https://github.com/ordo-one/package-benchmark.git", from: "1.38.0"),
