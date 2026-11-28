@@ -64,11 +64,11 @@ import Testing
 
     @Test func importsOverBudgetAreFound() {
         let found = Detect.importsOverBudget(
-            arazzoKit: scope("import JSONPath\nimport Yams\nimport OrderedCollections"),
-            arazzoKitYAML: scope("import ArazzoKit\nimport Yams", at: "Sources/ArazzoKitYAML/ArazzoYAML.swift"),
+            arazzoKit: scope("import JSONPath\nimport YAML\nimport OrderedCollections"),
+            arazzoKitYAML: scope("import ArazzoKit\nimport YAML", at: "Sources/ArazzoKitYAML/ArazzoYAML.swift"),
             arazzoKitBuilder: scope(
                 "import ArazzoKit\nimport ArazzoKitYAML", at: "Sources/ArazzoKitBuilder/Builders.swift"))
-        #expect(found.map(\.node.moduleName) == ["Yams", "OrderedCollections", "Yams", "ArazzoKitYAML"])
+        #expect(found.map(\.node.moduleName) == ["YAML", "OrderedCollections", "YAML", "ArazzoKitYAML"])
     }
 
     @Test func importsWithinBudgetPass() {
@@ -86,7 +86,7 @@ import Testing
                 """
                 #if YAML
                 import ArazzoKit
-                import Yams
+                import YAML
                 #if canImport(FoundationEssentials)
                 import FoundationEssentials
                 #endif
