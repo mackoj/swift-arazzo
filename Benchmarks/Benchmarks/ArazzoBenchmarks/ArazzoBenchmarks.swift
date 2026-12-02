@@ -63,7 +63,9 @@ func evaluationContext() -> Arazzo.EvaluationContext {
 }
 
 let benchmarks: @Sendable () -> Void = {
-    Benchmark.defaultConfiguration = .init(
+    // package-benchmark declares `defaultConfiguration` `nonisolated(unsafe)` (SE-0458 flags the store). Safe: the
+    // harness calls this closure once, before it registers or runs any benchmark, so nothing reads it concurrently.
+    unsafe Benchmark.defaultConfiguration = .init(
         metrics: [.wallClock, .cpuTotal, .mallocCountTotal, .peakMemoryResident, .retainCount],
         // Exact counts and microseconds, so a change of a few percent shows up in a comparison.
         timeUnits: .microseconds,

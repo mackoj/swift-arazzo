@@ -19,7 +19,8 @@ cannot express.
 - **Linux first-class.** The core `ArazzoKit` module has **no third-party dependencies** and imports
   `FoundationEssentials` when available, so on Linux it links `libFoundationEssentials` only
   (no ICU payload). On Apple platforms it uses `Foundation`.
-- **Swift 6**, strict concurrency, everything `Sendable` and `Hashable`.
+- **Swift 6**, strict concurrency and strict memory safety, everything `Sendable` and `Hashable`; parsing and
+  resolution use typed throws, so a `catch` gets the concrete error.
 - **Runtime expressions** parsed into a typed AST following the spec's ABNF, plus embedded
   `{$expression}` templates.
 - **Simple conditions** (`$statusCode == 200 && $response.body#/id != null`) parsed and evaluated
@@ -308,6 +309,9 @@ template.expressions        // [$inputs.host, $steps.create.outputs.id]
 try template.render { try context.resolve($0) }
 ```
 
+`RuntimeExpression.init(_:)` and `Condition.init(_:)` throw only their `ParseError` (typed throws), so a `catch` binds
+it without a cast.
+
 Editors can highlight and diagnose expressions in place: `locatedSegments` pairs each segment with its
 range in `rawValue`, and a `ParseError` carries the `range` of the offending text in its `expression`.
 
@@ -405,6 +409,9 @@ let onFailure  = try document.effectiveFailureActions(for: step, in: workflow)
 let inputs     = try document.resolvedInputs(for: workflow)                       // follows #/components/inputs/…
 let order      = try workflow.executionOrder(components: document.components)     // honours dependsOn + $steps references
 ```
+
+The resolution helpers throw only `Arazzo.ResolutionError`, and `executionOrder` only `Arazzo.Workflow.DependencyCycleError`
+(typed throws).
 
 ## Specification coverage
 

@@ -75,7 +75,11 @@ extension Arazzo {
 
 extension Arazzo.Components {
     /// Resolves a parameter reference, applying the Reusable `value` override.
-    public func resolve(_ parameter: Arazzo.ReusableOr<Arazzo.Parameter>) throws -> Arazzo.Parameter {
+    ///
+    /// - Throws: ``Arazzo/ResolutionError`` only (typed throws, SE-0413), when a reference does not resolve.
+    public func resolve(
+        _ parameter: Arazzo.ReusableOr<Arazzo.Parameter>
+    ) throws(Arazzo.ResolutionError) -> Arazzo.Parameter {
         switch parameter {
         case .inline(let value): return value
         case .reusable(let reusable):
@@ -93,7 +97,11 @@ extension Arazzo.Components {
     }
 
     /// Resolves a success action reference.
-    public func resolve(_ action: Arazzo.ReusableOr<Arazzo.SuccessAction>) throws -> Arazzo.SuccessAction {
+    ///
+    /// - Throws: ``Arazzo/ResolutionError`` only (typed throws, SE-0413), when a reference does not resolve.
+    public func resolve(
+        _ action: Arazzo.ReusableOr<Arazzo.SuccessAction>
+    ) throws(Arazzo.ResolutionError) -> Arazzo.SuccessAction {
         switch action {
         case .inline(let value): return value
         case .reusable(let reusable):
@@ -110,7 +118,11 @@ extension Arazzo.Components {
     }
 
     /// Resolves a failure action reference.
-    public func resolve(_ action: Arazzo.ReusableOr<Arazzo.FailureAction>) throws -> Arazzo.FailureAction {
+    ///
+    /// - Throws: ``Arazzo/ResolutionError`` only (typed throws, SE-0413), when a reference does not resolve.
+    public func resolve(
+        _ action: Arazzo.ReusableOr<Arazzo.FailureAction>
+    ) throws(Arazzo.ResolutionError) -> Arazzo.FailureAction {
         switch action {
         case .inline(let value): return value
         case .reusable(let reusable):
@@ -127,7 +139,9 @@ extension Arazzo.Components {
     }
 
     /// Resolves a local `#/components/inputs/<name>` JSON Schema reference.
-    public func resolveInputs(_ schema: Arazzo.JSONSchema) throws -> Arazzo.JSONSchema {
+    ///
+    /// - Throws: ``Arazzo/ResolutionError`` only (typed throws, SE-0413), when a reference does not resolve.
+    public func resolveInputs(_ schema: Arazzo.JSONSchema) throws(Arazzo.ResolutionError) -> Arazzo.JSONSchema {
         guard let ref = schema.ref else { return schema }
         let prefix = "#/components/inputs/"
         guard ref.hasPrefix(prefix) else {

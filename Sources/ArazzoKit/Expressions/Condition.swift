@@ -41,7 +41,9 @@ extension Arazzo {
         }
 
         /// Parses a simple condition.
-        public init(_ string: String) throws {
+        ///
+        /// - Throws: ``ParseError`` only (typed throws, SE-0413), so `catch` binds it without a cast.
+        public init(_ string: String) throws(ParseError) {
             var parser = try ConditionParser(string)
             self = try parser.parseCondition()
         }
@@ -249,7 +251,7 @@ private struct ConditionParser {
     var tokens: [ConditionToken]
     var position = 0
 
-    init(_ source: String) throws {
+    init(_ source: String) throws(Arazzo.Condition.ParseError) {
         self.source = source
         tokens = try Self.tokenize(source)
     }
@@ -261,7 +263,7 @@ private struct ConditionParser {
     /// Tokenizes the string's Unicode scalars in place rather than its `Character`s: grapheme breaking is the slowest
     /// part of reading text, and `Character`'s `isWhitespace`, `isLetter` and `isNumber` are its first scalar's
     /// properties anyway. Token text is sliced from `source`, never rebuilt scalar by scalar.
-    static func tokenize(_ source: String) throws -> [ConditionToken] {
+    static func tokenize(_ source: String) throws(Arazzo.Condition.ParseError) -> [ConditionToken] {
         let scalars = source.unicodeScalars
         let end = scalars.endIndex
         var tokens: [ConditionToken] = []
@@ -397,14 +399,14 @@ private struct ConditionParser {
         return current
     }
 
-    mutating func parseCondition() throws -> Arazzo.Condition {
+    mutating func parseCondition() throws(Arazzo.Condition.ParseError) -> Arazzo.Condition {
         guard !tokens.isEmpty else { throw fail("empty condition") }
         let condition = try parseOr()
         guard current == nil else { throw fail("unexpected token after end of condition") }
         return condition
     }
 
-    mutating func parseOr() throws -> Arazzo.Condition {
+    mutating func parseOr() throws(Arazzo.Condition.ParseError) -> Arazzo.Condition {
         var lhs = try parseAnd()
         while current == .op("||") {
             position += 1
@@ -413,7 +415,7 @@ private struct ConditionParser {
         return lhs
     }
 
-    mutating func parseAnd() throws -> Arazzo.Condition {
+    mutating func parseAnd() throws(Arazzo.Condition.ParseError) -> Arazzo.Condition {
         var lhs = try parseComparison()
         while current == .op("&&") {
             position += 1
@@ -422,7 +424,7 @@ private struct ConditionParser {
         return lhs
     }
 
-    mutating func parseComparison() throws -> Arazzo.Condition {
+    mutating func parseComparison() throws(Arazzo.Condition.ParseError) -> Arazzo.Condition {
         let lhs = try parseUnary()
         if case .op(let symbol) = current, let op = Arazzo.Condition.BinaryOperator(rawValue: symbol),
             op != .and, op != .or
@@ -433,7 +435,7 @@ private struct ConditionParser {
         return lhs
     }
 
-    mutating func parseUnary() throws -> Arazzo.Condition {
+    mutating func parseUnary() throws(Arazzo.Condition.ParseError) -> Arazzo.Condition {
         if current == .op("!") {
             position += 1
             return .not(try parseUnary())
@@ -441,7 +443,7 @@ private struct ConditionParser {
         return try parsePrimary()
     }
 
-    mutating func parsePrimary() throws -> Arazzo.Condition {
+    mutating func parsePrimary() throws(Arazzo.Condition.ParseError) -> Arazzo.Condition {
         guard let token = advance() else { throw fail("unexpected end of condition") }
         switch token {
         case .leftParen:
