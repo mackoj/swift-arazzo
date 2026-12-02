@@ -940,12 +940,12 @@ enum BuiltInRules {
             if case .literal(.string(let string)) = value, string.hasPrefix("$"), !string.contains("{") {
                 do {
                     _ = try Arazzo.RuntimeExpression(string)
-                } catch let error as Arazzo.RuntimeExpression.ParseError {
+                } catch {
                     report.warning(
                         path,
                         "'\(string)' looks like a runtime expression but is not one (\(error.message)); it will be sent literally."
                     )
-                } catch {}
+                }
             }
             if case .literal(let json) = value { checkStrings(in: json, path: path) }
             for expression in value.runtimeExpressions {

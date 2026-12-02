@@ -114,13 +114,12 @@ struct RuntimeExpressionTests {
         do {
             _ = try Expr(text)
             Issue.record("'\(text)' parsed")
-        } catch let error as Expr.ParseError {
+        } catch {
+            // `Expr.init(_:)` throws only `ParseError` (SE-0413), so `error` needs no cast.
             #expect(error.expression == text)
             #expect(String(text[error.range]) == offending)
             #expect(error.range.upperBound <= text.endIndex)
             #expect(Expr(lenient: text).parseError?.range == error.range)
-        } catch {
-            Issue.record("unexpected error \(error)")
         }
     }
 

@@ -95,7 +95,9 @@ extension Arazzo {
         }
 
         /// Parses a runtime expression. The whole string must be a single expression.
-        public init(_ string: String) throws {
+        ///
+        /// - Throws: ``ParseError`` only (typed throws, SE-0413), so `catch` binds it without a cast.
+        public init(_ string: String) throws(ParseError) {
             var parser = Parser(string)
             let (kind, nonStandard) = try parser.parse()
             rawValue = string
@@ -117,8 +119,7 @@ extension Arazzo {
                 let (kind, nonStandard) = try parser.parse()
                 self.init(rawValue: string, kind: kind, usesNonStandardNotation: nonStandard)
             } catch {
-                let parseError = error as? ParseError ?? ParseError(expression: string, message: "\(error)")
-                self.init(rawValue: string, kind: .invalid(parseError), usesNonStandardNotation: false)
+                self.init(rawValue: string, kind: .invalid(error), usesNonStandardNotation: false)
             }
         }
 
@@ -330,7 +331,7 @@ extension Arazzo.RuntimeExpression {
             return rest[..<end]
         }
 
-        mutating func parse() throws -> (Kind, Bool) {
+        mutating func parse() throws(ParseError) -> (Kind, Bool) {
             guard rest.utf8.first == UInt8(ascii: "$") else { throw fail("expressions must start with '$'") }
             if let brace = rest.utf8.firstIndex(where: { $0 == UInt8(ascii: "{") || $0 == UInt8(ascii: "}") }) {
                 throw fail(
@@ -401,19 +402,19 @@ extension Arazzo.RuntimeExpression {
             return (kind, nonStandard)
         }
 
-        mutating func parseStrictIdentifier(what: String) throws -> String {
+        mutating func parseStrictIdentifier(what: String) throws(ParseError) -> String {
             let identifier = take(while: ExpressionGrammar.isStrictIdentifierByte)
             guard !identifier.isEmpty else { throw fail("expected a \(what)") }
             return String(identifier)
         }
 
-        mutating func parseIdentifierWithPointer(what: String) throws -> (String, JSONPointer?) {
+        mutating func parseIdentifierWithPointer(what: String) throws(ParseError) -> (String, JSONPointer?) {
             let identifier = take(while: ExpressionGrammar.isIdentifierByte)
             guard !identifier.isEmpty else { throw fail("expected a \(what)") }
             return (String(identifier), try parseOptionalPointer())
         }
 
-        mutating func parseOptionalPointer() throws -> JSONPointer? {
+        mutating func parseOptionalPointer() throws(ParseError) -> JSONPointer? {
             guard consume("#") else { return nil }
             let pointerRange = rest.startIndex..<rest.endIndex
             let text = String(rest)
@@ -426,7 +427,7 @@ extension Arazzo.RuntimeExpression {
             }
         }
 
-        mutating func parseSource() throws -> Source {
+        mutating func parseSource() throws(ParseError) -> Source {
             if consume("header.") {
                 let token = String(rest)
                 guard ExpressionGrammar.isToken(token) else {
@@ -453,7 +454,7 @@ extension Arazzo.RuntimeExpression {
         }
 
         /// `["#" json-pointer]`, or the non-standard dotted form `.a.b[0].c`.
-        mutating func parseBodyPath() throws -> JSONPointer? {
+        mutating func parseBodyPath() throws(ParseError) -> JSONPointer? {
             if rest.isEmpty { return nil }
             if rest.utf8.first == UInt8(ascii: "#") { return try parseOptionalPointer() }
             guard rest.utf8.first == UInt8(ascii: ".") || rest.utf8.first == UInt8(ascii: "[") else {

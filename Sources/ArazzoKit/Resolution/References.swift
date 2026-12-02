@@ -195,7 +195,11 @@ extension Arazzo.Document {
     /// The parameters a step receives: workflow-level parameters overridden (by `name` + `in`)
     /// by the step's own, with reusable references resolved. Order: workflow parameters first
     /// (in place when overridden), then new step parameters.
-    public func effectiveParameters(for step: Arazzo.Step, in workflow: Arazzo.Workflow) throws -> [Arazzo.Parameter] {
+    ///
+    /// - Throws: ``Arazzo/ResolutionError`` only (typed throws, SE-0413), when a reference does not resolve.
+    public func effectiveParameters(
+        for step: Arazzo.Step, in workflow: Arazzo.Workflow
+    ) throws(Arazzo.ResolutionError) -> [Arazzo.Parameter] {
         var result = OrderedDictionary<Arazzo.Parameter.Identity, Arazzo.Parameter>()
         for parameter in workflow.parameters {
             let resolved = try components.resolve(parameter)
@@ -210,9 +214,11 @@ extension Arazzo.Document {
 
     /// The success actions considered for a step: the step's `onSuccess` actions followed by the
     /// workflow-level `successActions` it does not override (by `name`).
+    ///
+    /// - Throws: ``Arazzo/ResolutionError`` only (typed throws, SE-0413), when a reference does not resolve.
     public func effectiveSuccessActions(
         for step: Arazzo.Step, in workflow: Arazzo.Workflow
-    ) throws
+    ) throws(Arazzo.ResolutionError)
         -> [Arazzo.SuccessAction]
     {
         let own = try step.onSuccess.map(components.resolve)
@@ -222,9 +228,11 @@ extension Arazzo.Document {
 
     /// The failure actions considered for a step: the step's `onFailure` actions followed by the
     /// workflow-level `failureActions` it does not override (by `name`).
+    ///
+    /// - Throws: ``Arazzo/ResolutionError`` only (typed throws, SE-0413), when a reference does not resolve.
     public func effectiveFailureActions(
         for step: Arazzo.Step, in workflow: Arazzo.Workflow
-    ) throws
+    ) throws(Arazzo.ResolutionError)
         -> [Arazzo.FailureAction]
     {
         let own = try step.onFailure.map(components.resolve)
@@ -233,7 +241,9 @@ extension Arazzo.Document {
     }
 
     /// The workflow's input schema with a local `#/components/inputs/...` reference resolved.
-    public func resolvedInputs(for workflow: Arazzo.Workflow) throws -> Arazzo.JSONSchema? {
+    ///
+    /// - Throws: ``Arazzo/ResolutionError`` only (typed throws, SE-0413), when a reference does not resolve.
+    public func resolvedInputs(for workflow: Arazzo.Workflow) throws(Arazzo.ResolutionError) -> Arazzo.JSONSchema? {
         guard let inputs = workflow.inputs else { return nil }
         return try components.resolveInputs(inputs)
     }
@@ -269,7 +279,11 @@ extension Arazzo.Workflow {
 
     /// A step order satisfying explicit and implicit dependencies, as close to the declared order
     /// as possible. Throws when the dependencies are cyclic.
-    public func executionOrder(components: Arazzo.Components = .noComponents) throws -> [Arazzo.Step] {
+    ///
+    /// - Throws: ``DependencyCycleError`` only (typed throws, SE-0413), when the dependencies are cyclic.
+    public func executionOrder(
+        components: Arazzo.Components = .noComponents
+    ) throws(DependencyCycleError) -> [Arazzo.Step] {
         let dependencies = Dictionary(
             steps.map { ($0.stepId, Set(localDependencies(of: $0, components: components))) },
             uniquingKeysWith: { a, b in a.union(b) })

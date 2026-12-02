@@ -75,7 +75,7 @@ extension Arazzo {
                     }
                     located.append(LocatedSegment(segment: .expression(expression), range: open..<end))
                     literalStart = end
-                } catch let error as RuntimeExpression.ParseError {
+                } catch {
                     // `text` is a copy of `string[next..<close]`, so UTF-8 offsets carry over.
                     func templateIndex(_ i: String.Index) -> String.Index {
                         string.utf8.index(next, offsetBy: text.utf8.distance(from: text.startIndex, to: i))
@@ -83,8 +83,6 @@ extension Arazzo {
                     let errorRange = templateIndex(error.range.lowerBound)..<templateIndex(error.range.upperBound)
                     invalid.append(
                         InvalidExpression(text: text, error: error, range: open..<end, errorRange: errorRange))
-                    literal += string[open...close]
-                } catch {
                     literal += string[open...close]
                 }
                 run = end
