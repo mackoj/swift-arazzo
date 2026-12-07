@@ -462,7 +462,7 @@ let order      = try workflow.executionOrder(components: document.components)   
     <div class="stats">
       <div class="stat"><b>8</b><span>descriptions decoded, round-tripped and validated in the tests: the specification's published examples and a fixture using every 1.1 feature</span></div>
       <div class="stat"><b>715 / 715</b><span>RFC 9535 JSONPath compliance cases passed by swift-jsonpath</span></div>
-      <div class="stat"><b>4</b><span>CI builds on every change: Linux on Swift 6.0, 6.1 and 6.2, and macOS, plus API-breakage and DocC checks</span></div>
+      <div class="stat"><b>2</b><span>CI builds on every change: Linux and macOS on Swift 6.4, plus API-breakage and DocC checks</span></div>
       <div class="stat"><b>2.2×</b><span>faster validation in 0.1.1, with half the allocations</span></div>
     </div>
     <div class="table-scroll">
@@ -500,7 +500,7 @@ targets: [
       </div>
       <div>
         <ul>
-          <li><strong>Swift 6.2+</strong> on Linux, macOS 26+, iOS 26+, tvOS 26+, watchOS 26+ and visionOS 26+.</li>
+          <li><strong>Swift 6.4+</strong> on Linux, macOS 26+, iOS 26+, tvOS 26+, watchOS 26+ and visionOS 26+.</li>
           <li><strong><code>ArazzoKit</code></strong>: models, expressions, evaluation and validation. Depends only on swift-jsonpath.</li>
           <li><strong><code>ArazzoKitYAML</code></strong>: YAML decoding and encoding on <a href="https://github.com/mackoj/swift-yaml">swift-yaml</a> (pure Swift), behind the <code>YAML</code> package trait (on by default). Turn it off with <code>traits: []</code> to skip building swift-yaml.</li>
           <li><strong><code>ArazzoKitBuilder</code></strong>: a result-builder DSL that writes documents in Swift. Depends only on <code>ArazzoKit</code>.</li>

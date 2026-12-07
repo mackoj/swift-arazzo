@@ -25,10 +25,10 @@ Run these before handing back a code change; each must pass.
 | Workflows and YAML | 0 findings | `actionlint`, `zizmor .github/workflows` and `yamllint --strict .` |
 | ArazzoKit dependency budget | `ArazzoKit` depends only on swift-jsonpath's `JSONPath`, `ArazzoKitBuilder` only on `ArazzoKit`, and swift-yaml stays behind the `YAML` trait; `import Foundation` appears only as the `#else` of `#if canImport(FoundationEssentials)` | `Package.swift` review and `grep -rn -B3 '^import Foundation$' Sources/ArazzoKit` |
 
-Linux and Swift 6.2 are where a change most often breaks (no Objective-C Foundation, an older compiler and Swift Testing): CI runs Swift 6.2, 6.3 and 6.4 in Linux containers. Check the oldest one locally with Apple's `container` CLI (`container system start` once), which builds in its own scratch path:
+Linux is where a change most often breaks (no Objective-C Foundation): CI runs Swift 6.4, the floor, in a Linux container. Check it locally with Apple's `container` CLI (`container system start` once), which builds in its own scratch path:
 
 ```sh
-container run --rm -v "$PWD":/src -w /src swift:6.2 swift test --scratch-path .build/linux-6.2
+container run --rm -v "$PWD":/src -w /src swift:6.4 swift test --scratch-path .build/linux-6.4
 ```
 
 Older swiftly toolchains do not build against the current macOS SDK, so the container is the local check. When a change touches Foundation APIs, regexes, platform guards or test macros, run it or say you left it to CI.

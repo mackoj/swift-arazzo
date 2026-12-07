@@ -54,7 +54,7 @@ targets: [
 ]
 ```
 
-Requires Swift 6.2+. Platforms: Linux, macOS 26+, iOS 26+, tvOS 26+, watchOS 26+, visionOS 26+ (0.1.x supports
+Requires Swift 6.4+. Platforms: Linux, macOS 26+, iOS 26+, tvOS 26+, watchOS 26+, visionOS 26+ (0.1.x supports
 macOS 13+ and Swift 6.0, on Yams).
 
 YAML support is the `YAML` [package trait](https://docs.swift.org/swiftpm/documentation/packagemanagerdocs/packagetraits),
@@ -467,4 +467,4 @@ git switch main && swift package --package-path Benchmarks --allow-writing-to-pa
 git switch - && swift package --package-path Benchmarks benchmark baseline compare main
 ```
 
-CI runs on macOS and on Linux (Swift 6.2, 6.3 and 6.4), and checks the [architecture rules](docs/architecture-rules.md) on macOS. Pull requests also run the [swiftlang soundness checks](https://github.com/swiftlang/github-workflows) (swift-format, DocC, API breakage, YAML, shell, symlinks) and audit the workflows with actionlint and zizmor.
+CI runs on macOS and on Linux (Swift 6.4), and checks the [architecture rules](docs/architecture-rules.md) on macOS. Pull requests also run the [swiftlang soundness checks](https://github.com/swiftlang/github-workflows) (swift-format, DocC, API breakage, YAML, shell, symlinks) and audit the workflows with actionlint and zizmor.

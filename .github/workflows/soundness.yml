@@ -19,6 +19,9 @@ jobs:
     with:
       # Diffs the public API against the pull request's base branch, which a push doesn't have.
       api_breakage_check_enabled: ${{ github.event_name == 'pull_request' }}
+      # swift-jsonpath 1.0 needs Swift tools 6.4; the workflow's default images are older.
+      api_breakage_check_container_image: swift:6.4-noble
+      docs_check_container_image: swift:6.4-noble
       # Sources carry no per-file license header; the MIT LICENSE covers the package.
       license_header_check_enabled: false
       # Not adopted here: the word-list check flags ordinary terms like "hang" in error messages.
