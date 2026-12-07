@@ -1138,10 +1138,12 @@ enum BuiltInRules {
     ) {
         guard !Arazzo.ExpressionTemplate(expression).hasExpressions else { return }
         let dialect = Arazzo.BuiltInQueries.dialect(for: version)
-        if let message = JSONPath.validate(expression, dialect: dialect) {
+        do {
+            _ = try JSONPath(expression, dialect: dialect)
+        } catch {
             report.error(
                 path,
-                "Invalid JSONPath (\(dialect == .rfc9535 ? "RFC 9535" : "Goessner/Jayway")) '\(expression)': \(message)"
+                "Invalid JSONPath (\(dialect == .rfc9535 ? "RFC 9535" : "Goessner/Jayway")) '\(expression)': \(error.message)"
             )
         }
     }

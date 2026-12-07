@@ -1,4 +1,4 @@
-// swift-tools-version: 6.2
+// swift-tools-version: 6.4
 import PackageDescription
 
 let package = Package(
@@ -28,7 +28,7 @@ let package = Package(
         .default(enabledTraits: ["YAML"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/mackoj/swift-jsonpath.git", from: "0.0.1"),
+        .package(url: "https://github.com/mackoj/swift-jsonpath.git", from: "1.0.0"),
         .package(url: "https://github.com/mackoj/swift-yaml.git", from: "1.0.0"),
     ],
     targets: [

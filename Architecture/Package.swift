@@ -1,8 +1,8 @@
-// swift-tools-version: 6.2
+// swift-tools-version: 6.4
 import PackageDescription
 
 // swift-arazzo's mechanical rules (CODING_STANDARDS.md, CONSTRAINTS.md) as tests, written with swift-llm-check.
-// Test-only and macOS-only, so the library never builds it and its Linux support is unaffected. Swift 6.2, the
+// Test-only and macOS-only, so the library never builds it and its Linux support is unaffected. Swift 6.4, the
 // library's floor, for the same strict settings as the library.
 // Run from the repository root: `swift test --package-path Architecture`.
 let package = Package(

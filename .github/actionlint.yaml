@@ -1,5 +1,6 @@
-# Every job runs on GitHub-hosted runners.
+# Every job runs on GitHub-hosted runners. `xcode-27` is one too (the Xcode 27 image,
+# https://github.com/actions/runner-images/issues/15397), newer than actionlint's list of labels.
 self-hosted-runner:
-  labels: []
+  labels: [xcode-27]
 # The repository defines no configuration variables, so any `vars.*` reference is a typo.
 config-variables: []

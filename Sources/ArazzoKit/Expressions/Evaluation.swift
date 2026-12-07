@@ -101,7 +101,7 @@ extension Arazzo {
             _ condition: String, kind: ExpressionType.Kind, version: ExpressionType.Version, context: JSONValue
         ) throws -> Bool {
             guard kind == .jsonPath else { throw EvaluationError.unsupportedQueryLanguage(kind) }
-            return try jsonPath(condition, version: version).matches(structured(context))
+            return try !jsonPath(condition, version: version).values(in: structured(context)).isEmpty
         }
 
         static func select(
