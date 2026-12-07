@@ -29,7 +29,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/mackoj/swift-jsonpath.git", from: "0.0.1"),
-        .package(url: "https://github.com/mackoj/swift-yaml.git", from: "0.1.0"),
+        .package(url: "https://github.com/mackoj/swift-yaml.git", from: "1.0.0-rc.1"),
     ],
     targets: [
         .target(
