@@ -134,6 +134,19 @@ struct ReadmeTests {
         #expect(adopt.workflows[0].outputs["adoptedName"]?.runtimeExpression.rawValue == "$steps.getPet.outputs.name")
     }
 
+    @Test func tellingEvaluationOutcomesApart() throws {
+        let criterion = Arazzo.Criterion.simple("$statusCode == 200")
+        var reported = ""
+        do {
+            _ = try criterion.evaluate(in: Arazzo.EvaluationContext())
+        } catch .missingData(let expression) {
+            reported = "\(expression) has no value yet"
+        } catch {
+            reported = "\(error)"
+        }
+        #expect(reported == "$statusCode has no value yet")
+    }
+
     @Test func reportingAndFixingABrokenReference() throws {
         let yaml = try Fixtures.text("adopt-pet.arazzo.yaml")
         let typo = yaml.replacing("$steps.findPet.outputs.petId", with: "$steps.findPets.outputs.petId")
@@ -160,7 +173,7 @@ struct ReadmeTests {
         #expect(try Arazzo.Condition("$statusCode == 200 && $response.body#/pets/0/id == 1").evaluate(in: context))
 
         let template = Arazzo.ExpressionTemplate("https://{$inputs.host}/pets/{$steps.login.outputs.token}")
-        #expect(try template.render { try context.resolve($0) } == "https://api.example.com/pets/abc")
+        #expect(template.render { context.resolve($0) } == "https://api.example.com/pets/abc")
         #expect(
             template.locatedSegments.map { template.rawValue[$0.range] } == [
                 "https://", "{$inputs.host}", "/pets/", "{$steps.login.outputs.token}",

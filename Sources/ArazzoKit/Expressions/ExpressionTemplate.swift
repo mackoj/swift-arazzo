@@ -113,7 +113,11 @@ extension Arazzo {
         ///
         /// Scalars are inserted as their string representation, structured values as JSON
         /// (RFC 8259); unresolved (`nil`) values become `null`.
-        public func render(_ resolve: (RuntimeExpression) throws -> JSONValue?) rethrows -> String {
+        ///
+        /// - Throws: whatever `resolve` throws, with its type (typed throws, SE-0413).
+        public func render<Failure: Error>(
+            _ resolve: (RuntimeExpression) throws(Failure) -> JSONValue?
+        ) throws(Failure) -> String {
             var output = ""
             for segment in segments {
                 switch segment {

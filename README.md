@@ -56,6 +56,7 @@ targets: [
 
 Requires Swift 6.4+. Platforms: Linux, macOS 26+, iOS 26+, tvOS 26+, watchOS 26+, visionOS 26+ (0.1.x supports
 macOS 13+ and Swift 6.0, on Yams).
+Upgrading from 0.x: [CHANGELOG.md](CHANGELOG.md) lists every API change with its replacement.
 
 YAML support is the `YAML` [package trait](https://docs.swift.org/swiftpm/documentation/packagemanagerdocs/packagetraits),
 enabled by default. Opt out to avoid building swift-yaml; `ArazzoKitYAML` is then empty and
@@ -81,7 +82,7 @@ import ArazzoKitYAML
 
 let document = try Arazzo.Document(yaml: yamlString)          // YAML (or JSON) text
 let document = try Arazzo.Document(json: data)                // JSON, no YAML library needed
-let document = try Arazzo.Document(contentsOf: data)          // sniffs JSON vs YAML
+let document = try Arazzo.Document(jsonOrYAML: data)          // sniffs JSON vs YAML
 
 // Or with any Decoder:
 let document = try JSONDecoder().decode(Arazzo.Document.self, from: data)
@@ -274,6 +275,12 @@ try document.validateOrThrow()                       // throws Arazzo.Validation
 try document.validateOrThrow(failingOn: .warning)    // ...or on warnings too
 ```
 
+One call reports every issue. Each has a `severity` (`.error` for a MUST rule, `.warning` for a SHOULD rule or a
+likely mistake), a `kind` (`.invalid` when the document is at fault, `.unsupported` when it is valid but uses
+something this library does not fully handle, such as an `arazzo` version it does not model), a `path` (a JSON
+Pointer to the field), the `workflowId` and `stepId` that path falls in, the `rule` that raised it and a `message`.
+Match on everything but the message, which may be reworded.
+
 Built-in rules include: unique `sourceDescriptions` names / `workflowId`s / `stepId`s (and their
 recommended patterns), resolvable `operationId` / `operationPath` / `channelPath` / `workflowId`
 targets (including the "qualify `operationId` when there are several sources" rule), workflow and
@@ -297,6 +304,9 @@ let summaries = Arazzo.ValidationRule("workflow-summary") { document, report in
 }
 let issues = document.validate(using: .default.adding(summaries).removing("async-steps"))
 ```
+
+A rule reports with `report.error`, `report.warning` or `report.unsupported`; validation fills in the
+`workflowId` and `stepId` from the path.
 
 #### Reporting and fixing a broken reference
 
@@ -325,11 +335,12 @@ expression.kind   // .steps(stepId: "login", outputName: "token", pointer: /acce
 
 let template = Arazzo.ExpressionTemplate("https://{$inputs.host}/pets/{$steps.create.outputs.id}")
 template.expressions        // [$inputs.host, $steps.create.outputs.id]
-try template.render { try context.resolve($0) }
+template.render { context.resolve($0) }
 ```
 
 `RuntimeExpression.init(_:)` and `Condition.init(_:)` throw only their `ParseError` (typed throws), so a `catch` binds
-it without a cast.
+it without a cast. Every error that comes from this library is typed the same way; decoding, encoding and a
+`QueryEvaluator` throw untyped errors because theirs come from elsewhere ([ADR 1](docs/adr/0001-typed-errors-and-evaluation-outcomes.md)).
 
 Editors can highlight and diagnose expressions in place: `locatedSegments` pairs each segment with its
 range in `rawValue`, and a `ParseError` carries the `range` of the offending text in its `expression`.
@@ -359,9 +370,33 @@ step.successCriteria?.areSatisfied(in: context)
 ```
 
 Simple conditions follow the specification: string comparisons are case-insensitive, numeric
-strings are coerced for numeric comparisons, `null` only equals itself, and any evaluation error
-makes the criterion fail (`isSatisfied`) — use `evaluate` to get the error. `regex` criteria are
+strings are coerced for numeric comparisons, and `null` only equals itself. `regex` criteria are
 evaluated with Swift `Regex`.
+
+`evaluate` returns `true` or `false` when it can decide, and otherwise throws one
+`Arazzo.EvaluationError` (typed throws), so a caller can tell why a criterion did not pass:
+
+| Outcome | What `evaluate` does | Example |
+|---|---|---|
+| Not satisfied | returns `false` | `$statusCode == 200` with a 404 |
+| Malformed | throws `.malformed(message)` | `$statusCode === 200`; a regex that does not compile; a typed criterion without `context` |
+| Missing data | throws `.missingData(expression)` | `$statusCode == 200` before there is a response; an input that was not given |
+| Unsupported | throws `.unsupported(kind)` | an `xpath` criterion without a `QueryEvaluator` for XPath |
+
+Missing data is not JSON `null`: `$response.body#/next > 1` throws when the body has no `next`, and is
+`false` when `next` is `null`. Compared with the literal `null`, absent data counts as `null`, so
+`$response.body#/next == null` tests for absence. As the specification says, a criterion that cannot
+be evaluated fails: `isSatisfied` and `areSatisfied` return `false` for every error.
+
+```swift
+do {
+    let passed = try criterion.evaluate(in: context)
+} catch .missingData(let expression) {
+    print("\(expression) has no value yet")
+} catch {
+    print(error)   // .malformed or .unsupported
+}
+```
 
 `jsonpath` criteria, Selector Objects and payload replacement targets use the built-in JSONPath
 engine. The Expression Type version picks the dialect: `rfc9535` (the default) is strict RFC 9535;
@@ -443,7 +478,7 @@ in [`SupportMatrixTests.swift`](Tests/ArazzoKitTests/SupportMatrixTests.swift) p
 [`support-matrix-1.0.arazzo.yaml`](Tests/ArazzoKitTests/Fixtures/support-matrix-1.0.arazzo.yaml) (what both versions
 share) or [`async-order-1.1.arazzo.yaml`](Tests/ArazzoKitTests/Fixtures/async-order-1.1.arazzo.yaml) (what 1.1 adds).
 
-Runtime expressions. Missing runtime data has no value: `resolve` returns `nil`, and a JSON `null` is `.null`.
+Runtime expressions. Evaluation reports missing runtime data as `EvaluationError.missingData`; a JSON `null` is a value.
 
 | Expression | Since | Decode | Validate | Evaluate | Test |
 |---|---|---|---|---|---|
@@ -471,7 +506,7 @@ References, components and criteria. Running a workflow (calling operations, fol
 | `simple` criteria | 1.0 | Supported | Supported: an error for a condition that does not parse | Supported | [`simpleCriteria`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
 | `regex` criteria | 1.0 | Supported | Supported: an error for a pattern that does not compile | Supported, with Swift `Regex` | [`regexCriteria`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
 | `jsonpath` criteria | 1.0 (`rfc9535` in 1.1) | Supported | Supported: a warning for `rfc9535` under 1.0 | Supported: passes when the path selects at least one node | [`jsonPathCriteria`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
-| `xpath` criteria | 1.0 | Supported | Supported: the version is checked | Unsupported: `evaluate` throws `EvaluationError.unsupportedQueryLanguage(.xPath)` and `isSatisfied` is `false`, unless a `QueryEvaluator` supports XPath | [`xPathCriteria`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+| `xpath` criteria | 1.0 | Supported | Supported: the version is checked | Unsupported: `evaluate` throws `EvaluationError.unsupported(.xPath)` and `isSatisfied` is `false`, unless a `QueryEvaluator` supports XPath | [`xPathCriteria`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
 | Selector Objects, `targetSelectorType`, `querystring`, AsyncAPI steps | 1.1 | Supported | Supported: a warning under 1.0 | Supported: JSONPath and JSON Pointer built in, XPath through a `QueryEvaluator` | [`arazzo11FeaturesAreReportedUnder10`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
 
 ### Swift types

@@ -59,7 +59,8 @@ struct ParityTests {
 
         let expected = [
             Arazzo.ValidationIssue(
-                severity: .error, path: "/workflows/0/steps/1/parameters/0/value",
+                severity: .error, path: "/workflows/0/steps/1/parameters/0/value", workflowId: "adoptPet",
+                stepId: "adopt",
                 message: "'\(broken)' references unknown step 'findPets' in workflow 'adoptPet'.",
                 rule: "runtime-expressions")
         ]

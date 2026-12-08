@@ -13,7 +13,7 @@ extension String {
 extension JSONValue {
     /// The string representation used when a value is embedded in a string with `{$expression}`:
     /// scalars become their plain text form, structured values are serialized as JSON.
-    public var embeddedStringValue: String {
+    var embeddedStringValue: String {
         switch self {
         case .string(let v): v
         default: jsonString

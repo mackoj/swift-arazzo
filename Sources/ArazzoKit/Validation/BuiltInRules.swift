@@ -29,7 +29,7 @@ enum BuiltInRules {
 
     static let specificationVersion = Arazzo.ValidationRule("specification-version") { document, report in
         if !document.arazzo.isSupported {
-            report.warning(
+            report.unsupported(
                 "/arazzo",
                 "Arazzo \(document.arazzo) is not a version this library models (supported: 1.0.x, 1.1.x); some fields may be ignored."
             )
@@ -627,9 +627,12 @@ enum BuiltInRules {
                 let path = "\(listPath)/\(index)"
                 if let type = criterion.type, criterion.context == nil {
                     // The rule is literally "if type is specified", but a simple condition never uses context.
-                    report.report(
-                        type == .simple ? .warning : .error, path + "/context",
-                        "context MUST be provided when type is specified.")
+                    let message = "context MUST be provided when type is specified."
+                    if type == .simple {
+                        report.warning(path + "/context", message)
+                    } else {
+                        report.error(path + "/context", message)
+                    }
                 }
                 switch criterion.effectiveType {
                 case .simple:

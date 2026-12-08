@@ -48,8 +48,10 @@ struct SupportMatrixTests {
         let criteria = try #require(step.successCriteria)
         #expect(try criteria[0].evaluate(in: Self.search))  // $statusCode == 200 && $method == 'GET'
         #expect(try criteria[1].evaluate(in: Self.search))  // $url == '…'
-        // Missing runtime data has no value: the condition compares it as absent, and is false.
-        #expect(try !criteria[0].evaluate(in: Arazzo.EvaluationContext()))
+        // Missing runtime data is reported, not compared as `null`.
+        #expect(throws: Arazzo.EvaluationError.missingData(expression("$statusCode"))) {
+            try criteria[0].evaluate(in: Arazzo.EvaluationContext())
+        }
         // Validation checks their syntax only: the values exist only at run time.
         let misspelled = try Self.document(replacing: "$statusCode == 200 &&", with: "$statuscode == 200 &&")
         #expect(
@@ -65,7 +67,9 @@ struct SupportMatrixTests {
         #expect(try step.outputs["petId"]?.evaluate(in: Self.search) == 7)  // $response.body#/pets/0/id
         // `~1` and `~0` in a body pointer are `/` and `~` (RFC 6901).
         #expect(try step.outputs["note"]?.evaluate(in: Self.search) == "escaped")
-        #expect(try step.outputs["petId"]?.evaluate(in: Arazzo.EvaluationContext()) == .null)
+        #expect(throws: Arazzo.EvaluationError.missingData(expression("$response.body#/pets/0/id"))) {
+            try step.outputs["petId"]?.evaluate(in: Arazzo.EvaluationContext())
+        }
     }
 
     @Test func message() throws {
@@ -83,7 +87,7 @@ struct SupportMatrixTests {
     @Test func selfURI() throws {
         let document = try Self.document(Self.v11)
         let context = Arazzo.EvaluationContext(document: document)
-        #expect(try context.resolve(expression("$self")) == "https://api.example.com/workflows/async-order.arazzo.yaml")
+        #expect(context.resolve(expression("$self")) == "https://api.example.com/workflows/async-order.arazzo.yaml")
         let as10 = try Self.document(Self.v11, replacing: "arazzo: 1.1.0", with: "arazzo: 1.0.1")
         #expect(as10.validate().contains(rule: "self-uri", path: "/$self", severity: .warning))
     }
@@ -93,7 +97,9 @@ struct SupportMatrixTests {
         let step = try Self.searchStep(in: document)
         let status = try document.components.resolve(step.parameters[0])
         #expect(try status.value.evaluate(in: Arazzo.EvaluationContext(inputs: ["status": "sold"])) == "sold")
-        #expect(try status.value.evaluate(in: Arazzo.EvaluationContext()) == .null)
+        #expect(throws: Arazzo.EvaluationError.missingData(expression("$inputs.status"))) {
+            try status.value.evaluate(in: Arazzo.EvaluationContext())
+        }
         let undeclared = try Self.document(replacing: "value: $inputs.status", with: "value: $inputs.colour")
         #expect(
             undeclared.validate().contains(
@@ -140,10 +146,10 @@ struct SupportMatrixTests {
         let document = try Self.document()
         let context = Arazzo.EvaluationContext(document: document)
         #expect(
-            try context.resolve(expression("$sourceDescriptions.petstore.url"))
+            context.resolve(expression("$sourceDescriptions.petstore.url"))
                 == "https://example.com/petstore.openapi.yaml")
         // Partial: an operation or workflow reference has no value, since resolving it needs the source document.
-        #expect(try context.resolve(expression("$sourceDescriptions.petstore.findPets")) == nil)
+        #expect(context.resolve(expression("$sourceDescriptions.petstore.findPets")) == nil)
         let unknown = try Self.document(
             replacing: "operationId: $sourceDescriptions.petstore.findPets",
             with: "operationId: $sourceDescriptions.petshop.findPets")
@@ -160,7 +166,7 @@ struct SupportMatrixTests {
         #expect(try document.components.resolve(step.onFailure[0]).kind == .retry(.init(retryAfter: 1, retryLimit: 3)))
         // `$components.…` evaluates to the component's JSON.
         let context = Arazzo.EvaluationContext(document: document)
-        #expect(try context.resolve(expression("$components.parameters.pageSize"))?["value"] == 10)
+        #expect(context.resolve(expression("$components.parameters.pageSize"))?["value"] == 10)
         // Workflow inputs written as `$ref` to `components.inputs` resolve to that schema.
         let adopt = try #require(document.workflow(id: "adopt"))
         #expect(try document.resolvedInputs(for: adopt)?.properties["requestId"] != nil)
@@ -260,7 +266,7 @@ struct SupportMatrixTests {
         let criteria = try #require(try Self.searchStep(in: try Self.document()).successCriteria)
         #expect(criteria[7].effectiveType == .xPath)
         // Decoded and validated like any criterion, but not evaluated without a QueryEvaluator that supports XPath.
-        #expect(throws: Arazzo.EvaluationError.unsupportedQueryLanguage(.xPath)) {
+        #expect(throws: Arazzo.EvaluationError.unsupported(.xPath)) {
             try criteria[7].evaluate(in: Self.search)
         }
         #expect(!criteria[7].isSatisfied(in: Self.search))

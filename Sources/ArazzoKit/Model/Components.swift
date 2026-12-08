@@ -22,8 +22,6 @@ extension Arazzo {
             self.vendorExtensions = vendorExtensions
         }
 
-        public static let noComponents = Components()
-
         public var isEmpty: Bool {
             inputs.isEmpty && parameters.isEmpty && successActions.isEmpty && failureActions.isEmpty
                 && vendorExtensions.isEmpty

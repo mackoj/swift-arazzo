@@ -80,31 +80,15 @@ extension Arazzo {
 // MARK: - Evaluation
 
 extension Arazzo.Condition {
-    public enum EvaluationError: Error, Hashable, Sendable, CustomStringConvertible {
-        case unresolvable(String)
-        case typeMismatch(String)
-
-        public var description: String {
-            switch self {
-            case .unresolvable(let message): "Cannot resolve \(message)"
-            case .typeMismatch(let message): "Type mismatch: \(message)"
-            }
-        }
-    }
-
-    /// Evaluates the condition to a value.
-    public func value(in resolver: some Arazzo.RuntimeExpressionResolver) throws -> JSONValue {
+    /// The condition's value. An operand that reads absent runtime data throws
+    /// ``Arazzo/EvaluationError/missingData(_:)``, except where it is compared with the literal `null`, which is how a
+    /// condition tests for absence: there it counts as `null`.
+    func value(in resolver: some Arazzo.RuntimeExpressionResolver) throws(Arazzo.EvaluationError) -> JSONValue {
         switch self {
         case .literal(let value):
             return value
-        case .expression(let expression, let accessors):
-            var value = try resolver.resolve(expression) ?? .null
-            for accessor in accessors {
-                switch accessor {
-                case .index(let index): value = value[index] ?? .null
-                case .property(let name): value = value[name] ?? .null
-                }
-            }
+        case .expression(let expression, _):
+            guard let value = try operand(in: resolver) else { throw .missingData(expression) }
             return value
         case .not(let condition):
             return .bool(!(try condition.value(in: resolver).isTruthyCondition))
@@ -117,14 +101,42 @@ extension Arazzo.Condition {
                 if try lhs.value(in: resolver).isTruthyCondition { return true }
                 return .bool(try rhs.value(in: resolver).isTruthyCondition)
             default:
-                return .bool(
-                    Self.compare(try lhs.value(in: resolver), op, try rhs.value(in: resolver)))
+                let comparesWithNull = (op == .equal || op == .notEqual) && (lhs.isNullLiteral || rhs.isNullLiteral)
+                let left = comparesWithNull ? try lhs.operand(in: resolver) ?? .null : try lhs.value(in: resolver)
+                let right = comparesWithNull ? try rhs.operand(in: resolver) ?? .null : try rhs.value(in: resolver)
+                return .bool(Self.compare(left, op, right))
             }
         }
     }
 
+    /// The value of an operand, or `nil` when it is a runtime expression whose data is absent.
+    private func operand(
+        in resolver: some Arazzo.RuntimeExpressionResolver
+    ) throws(Arazzo.EvaluationError)
+        -> JSONValue?
+    {
+        guard case .expression(let expression, let accessors) = self else { return try value(in: resolver) }
+        if let error = expression.parseError { throw .malformed(error.description) }
+        var value = resolver.resolve(expression)
+        for accessor in accessors {
+            switch accessor {
+            case .index(let index): value = value?[index]
+            case .property(let name): value = value?[name]
+            }
+        }
+        return value
+    }
+
+    private var isNullLiteral: Bool {
+        if case .literal(.null) = self { true } else { false }
+    }
+
     /// Evaluates the condition: passes only when it evaluates to `true`.
-    public func evaluate(in resolver: some Arazzo.RuntimeExpressionResolver) throws -> Bool {
+    ///
+    /// - Throws: ``Arazzo/EvaluationError`` only (typed throws, SE-0413): `.missingData` when an operand reads
+    ///   absent runtime data (compared with `null`, absent data counts as `null` instead), `.malformed` for an
+    ///   expression that does not parse.
+    public func evaluate(in resolver: some Arazzo.RuntimeExpressionResolver) throws(Arazzo.EvaluationError) -> Bool {
         try value(in: resolver).isTruthyCondition
     }
 

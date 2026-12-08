@@ -193,7 +193,7 @@ let benchmarks: @Sendable () -> Void = {
 
     Benchmark("Render expression template", configuration: .init(timeUnits: .nanoseconds, scalingFactor: .kilo)) {
         benchmark in
-        for _ in benchmark.scaledIterations { blackHole(try template.render { try context.resolve($0) }) }
+        for _ in benchmark.scaledIterations { blackHole(template.render { context.resolve($0) }) }
     }
 
     let criterion = Arazzo.Criterion(

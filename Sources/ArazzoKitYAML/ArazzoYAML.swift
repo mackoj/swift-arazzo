@@ -25,8 +25,8 @@ extension Arazzo.Document {
         try self.init(yaml: string, options: options)
     }
 
-    /// Decodes an Arazzo Description, detecting JSON vs. YAML from the content.
-    public init(contentsOf data: Data, options: Arazzo.DecodingOptions = .init()) throws {
+    /// Decodes an Arazzo Description from JSON or YAML data, read as JSON when its first non-whitespace byte is `{`.
+    public init(jsonOrYAML data: Data, options: Arazzo.DecodingOptions = .init()) throws {
         let firstNonWhitespace = data.first { !(" \t\r\n" as String).utf8.contains($0) }
         if firstNonWhitespace == UInt8(ascii: "{") {
             try self.init(json: data, options: options)
