@@ -1,0 +1,110 @@
+arazzo: 1.0.1
+info:
+  title: Support matrix
+  summary: Uses every runtime expression source, reference and criterion type that Arazzo 1.0 and 1.1 share
+  version: 1.0.0
+sourceDescriptions:
+  - name: petstore
+    url: https://example.com/petstore.openapi.yaml
+    type: openapi
+workflows:
+  - workflowId: findPet
+    inputs:
+      type: object
+      properties:
+        status:
+          type: string
+    steps:
+      - stepId: search
+        operationId: $sourceDescriptions.petstore.findPets
+        parameters:
+          - name: status
+            in: query
+            value: $inputs.status
+          - reference: $components.parameters.pageSize
+        successCriteria:
+          - condition: $statusCode == 200 && $method == 'GET'
+          - condition: $url == 'https://example.com/pets?status=available'
+          - condition: $request.query.status == 'available'
+          - condition: $response.header.X-Rate-Limit > 0
+          - context: $response.header.Content-Type
+            condition: ^application/json
+            type: regex
+          - context: $response.body
+            condition: $.pets[?@.status == 'available']
+            type: jsonpath
+          - context: $response.body
+            condition: $.pets[?(@.status == 'available')]
+            type:
+              type: jsonpath
+              version: draft-goessner-dispatch-jsonpath-00
+          - context: $response.body
+            condition: //pet[status='available']
+            type: xpath
+        onFailure:
+          - reference: $components.failureActions.retryLater
+        outputs:
+          petId: $response.body#/pets/0/id
+          note: $response.body#/pets/0/notes/a~1b~0c
+    outputs:
+      petId: $steps.search.outputs.petId
+  - workflowId: adopt
+    dependsOn:
+      - findPet
+    inputs:
+      $ref: '#/components/inputs/adoption'
+    steps:
+      - stepId: lookup
+        workflowId: findPet
+        parameters:
+          - name: status
+            value: available
+        outputs:
+          petId: $outputs.petId
+      - stepId: reserve
+        operationPath: '{$sourceDescriptions.petstore.url}#/paths/~1pets~1{petId}/put'
+        parameters:
+          - name: petId
+            in: path
+            value: $workflows.findPet.outputs.petId
+          - name: X-Request-Id
+            in: header
+            value: $inputs.requestId
+        requestBody:
+          contentType: application/json
+          payload:
+            petId: '{$steps.lookup.outputs.petId}'
+        successCriteria:
+          - condition: $statusCode == 200
+        onSuccess:
+          - name: done
+            type: end
+        onFailure:
+          - name: lookUpAgain
+            type: goto
+            stepId: lookup
+          - name: startOver
+            type: goto
+            workflowId: findPet
+        outputs:
+          confirmation: $response.body#/confirmation
+    outputs:
+      confirmation: $steps.reserve.outputs.confirmation
+components:
+  inputs:
+    adoption:
+      type: object
+      properties:
+        requestId:
+          type: string
+  parameters:
+    pageSize:
+      name: limit
+      in: query
+      value: 10
+  failureActions:
+    retryLater:
+      name: retryLater
+      type: retry
+      retryAfter: 1
+      retryLimit: 3
