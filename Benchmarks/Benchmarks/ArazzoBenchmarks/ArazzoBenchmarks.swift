@@ -2,6 +2,7 @@ import ArazzoKit
 import ArazzoKitYAML
 import Benchmark
 import Foundation
+import JSONPath
 
 /// The published examples the test suite decodes, read from `Tests/ArazzoKitTests/Fixtures` so there is one copy.
 enum Fixtures {
@@ -24,7 +25,21 @@ enum Fixtures {
     /// The bnpl example with its workflows repeated `copies` times under new IDs: a description far larger than the
     /// published ones, to show costs that grow with size.
     static func large(copies: Int = 50) -> Arazzo.Document {
-        var document = try! Arazzo.Document(yaml: yaml[names.firstIndex(of: "bnpl-arazzo.yaml")!])
+        large(from: try! Arazzo.Document(yaml: yaml[names.firstIndex(of: "bnpl-arazzo.yaml")!]), copies: copies)
+    }
+
+    /// `support-matrix-1.0.arazzo.yaml`, which uses every expression source, Reusable Objects, a `$ref` to
+    /// `components.inputs`, `goto` and `dependsOn`, repeated the same way: validation that resolves references.
+    static func largeWithReferences(copies: Int = 100) -> Arazzo.Document {
+        let text = try! String(
+            contentsOf: directory.appendingPathComponent("support-matrix-1.0.arazzo.yaml"), encoding: .utf8)
+        return large(from: try! Arazzo.Document(yaml: text), copies: copies)
+    }
+
+    /// `document` with its workflows repeated `copies` times; copies after the first get new IDs, and their
+    /// references keep pointing at the first copy's workflows, so the description stays valid.
+    static func large(from original: Arazzo.Document, copies: Int) -> Arazzo.Document {
+        var document = original
         let workflows = document.workflows
         document.workflows = (0..<copies).flatMap { copy in
             workflows.map { workflow in
@@ -114,6 +129,13 @@ let benchmarks: @Sendable () -> Void = {
         blackHole(large.validate())
     }
 
+    let largeWithReferences = Fixtures.largeWithReferences()
+    precondition(largeWithReferences.validate().isEmpty, "The repeated support-matrix description must stay valid.")
+
+    Benchmark("Validate, large with components and references") { benchmark in
+        blackHole(largeWithReferences.validate())
+    }
+
     Benchmark("Execution order and effective parameters, large") { benchmark in
         for workflow in large.workflows {
             blackHole(try workflow.executionOrder(components: large.components))
@@ -145,6 +167,28 @@ let benchmarks: @Sendable () -> Void = {
         }
     }
 
+    // A `simple` Criterion parses its condition on every evaluation; a `Condition` parsed once does not. The pair
+    // shows what reusing the parsed form saves.
+    let simpleCriteria = conditions.map { Arazzo.Criterion.simple($0) }
+
+    Benchmark(
+        "Evaluate simple criteria, parsing each time",
+        configuration: .init(timeUnits: .nanoseconds, scalingFactor: .kilo)
+    ) { benchmark in
+        for _ in benchmark.scaledIterations {
+            for criterion in simpleCriteria { blackHole(criterion.isSatisfied(in: context)) }
+        }
+    }
+
+    let parsedExpressions = expressions.map { try! Arazzo.RuntimeExpression($0) }
+
+    Benchmark("Resolve runtime expressions", configuration: .init(timeUnits: .nanoseconds, scalingFactor: .kilo)) {
+        benchmark in
+        for _ in benchmark.scaledIterations {
+            for expression in parsedExpressions { blackHole(try? context.resolve(expression)) }
+        }
+    }
+
     let template = Arazzo.ExpressionTemplate("https://{$inputs.host}/pets/{$steps.create.outputs.id}?s={$statusCode}")
 
     Benchmark("Render expression template", configuration: .init(timeUnits: .nanoseconds, scalingFactor: .kilo)) {
@@ -158,5 +202,33 @@ let benchmarks: @Sendable () -> Void = {
     Benchmark("Evaluate JSONPath criterion", configuration: .init(timeUnits: .nanoseconds, scalingFactor: .kilo)) {
         benchmark in
         for _ in benchmark.scaledIterations { blackHole(criterion.isSatisfied(in: context)) }
+    }
+
+    // The criterion above renders its template and compiles the JSONPath on every evaluation; a compiled path
+    // reused against the same body is the floor it could reach.
+    let compiled = try! JSONPath("$.pets[?@.status == 'available']")
+    let body = context.response!.body!
+
+    Benchmark("Query a compiled JSONPath", configuration: .init(timeUnits: .nanoseconds, scalingFactor: .kilo)) {
+        benchmark in
+        for _ in benchmark.scaledIterations { blackHole(try compiled.values(in: body).isEmpty) }
+    }
+
+    let regexCriterion = Arazzo.Criterion(
+        context: try! .init("$response.header.Content-Type"), condition: "^application/(json|.+\\+json)$",
+        type: .regex)
+
+    Benchmark(
+        "Evaluate regex criterion, compiling each time",
+        configuration: .init(timeUnits: .nanoseconds, scalingFactor: .kilo)
+    ) { benchmark in
+        for _ in benchmark.scaledIterations { blackHole(regexCriterion.isSatisfied(in: context)) }
+    }
+
+    let compiledRegex = try! Regex("^application/(json|.+\\+json)$")
+
+    Benchmark("Match a compiled regex", configuration: .init(timeUnits: .nanoseconds, scalingFactor: .kilo)) {
+        benchmark in
+        for _ in benchmark.scaledIterations { blackHole(try compiledRegex.firstMatch(in: "application/json") != nil) }
     }
 }

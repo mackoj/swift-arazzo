@@ -9,6 +9,8 @@ let package = Package(
     platforms: [.macOS(.v26)],
     dependencies: [
         .package(name: "swift-arazzo", path: ".."),
+        // For the compiled-JSONPath benchmark, the floor a `jsonpath` criterion could reach.
+        .package(url: "https://github.com/mackoj/swift-jsonpath.git", from: "1.0.0"),
         .package(url: "https://github.com/ordo-one/package-benchmark.git", from: "1.38.0"),
     ],
     targets: [
@@ -18,6 +20,7 @@ let package = Package(
                 .product(name: "Benchmark", package: "package-benchmark"),
                 .product(name: "ArazzoKit", package: "swift-arazzo"),
                 .product(name: "ArazzoKitYAML", package: "swift-arazzo"),
+                .product(name: "JSONPath", package: "swift-jsonpath"),
             ],
             path: "Benchmarks/ArazzoBenchmarks",
             swiftSettings: strictSettings,
