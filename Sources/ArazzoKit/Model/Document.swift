@@ -76,6 +76,10 @@ extension Arazzo.Document: Codable {
 
 extension Arazzo.Document {
     /// Decodes an Arazzo Description from JSON data. Object member order is preserved.
+    ///
+    /// - Throws: `DecodingError`: `.dataCorrupted` when the data is not JSON, and the decoder's other cases when it
+    ///   is not an Arazzo Description (or, with `options.strict`, holds unknown properties or invalid expressions).
+    ///   Untyped because decoding errors come from Swift's `Decoder`, not from this library.
     public init(json data: Data, options: Arazzo.DecodingOptions = .init()) throws {
         let value: JSONValue
         do {
@@ -88,11 +92,15 @@ extension Arazzo.Document {
     }
 
     /// Encodes the description as JSON, keeping field and map order (unless `sortedKeys`).
+    ///
+    /// - Throws: `EncodingError`, from Swift's `Encoder`; a description built from the model types encodes.
     public func jsonData(prettyPrinted: Bool = true, sortedKeys: Bool = false) throws -> Data {
         Data(try jsonValue().jsonString(prettyPrinted: prettyPrinted, sortedKeys: sortedKeys).utf8)
     }
 
     /// The description as a `JSONValue` tree (from the `JSONPath` module).
+    ///
+    /// - Throws: `EncodingError`, from Swift's `Encoder`; a description built from the model types encodes.
     public func jsonValue() throws -> JSONValue {
         try JSONValueEncoder().encode(self)
     }

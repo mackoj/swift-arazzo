@@ -56,7 +56,8 @@ targets: [
 
 Requires Swift 6.4+. Platforms: Linux, macOS 26+, iOS 26+, tvOS 26+, watchOS 26+, visionOS 26+ (0.1.x supports
 macOS 13+ and Swift 6.0, on Yams).
-Upgrading from 0.x: [CHANGELOG.md](CHANGELOG.md) lists every API change with its replacement.
+Upgrading from 0.x: the [migration guide](docs/migrating-to-1.0.md) gives each breaking change a before and after,
+and [CHANGELOG.md](CHANGELOG.md) lists them as tables.
 
 YAML support is the `YAML` [package trait](https://docs.swift.org/swiftpm/documentation/packagemanagerdocs/packagetraits),
 enabled by default. Opt out to avoid building swift-yaml; `ArazzoKitYAML` is then empty and
