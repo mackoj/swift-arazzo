@@ -519,8 +519,10 @@ in the 1.1.0 specification's root example); the tests assert they are reported.
 Benchmarks live in `Benchmarks/`, a separate package on
 [package-benchmark](https://github.com/ordo-one/package-benchmark) (see
 [Swift.org's introduction](https://www.swift.org/blog/benchmarks/)), so ArazzoKit never depends on it. They decode,
-encode and validate the published examples and a large generated description, and parse and evaluate expressions,
-conditions and criteria, measuring wall clock, CPU, allocations, retains and peak memory:
+encode and validate the published examples and large generated descriptions, and parse, resolve and evaluate
+expressions, conditions and criteria, with and without reusing the parsed form, measuring wall clock, CPU,
+allocations, retains and peak memory. Baselines for macOS and Linux are in `Benchmarks/Baselines/`
+([docs/performance.md](docs/performance.md) says how to record them):
 
 ```sh
 swift package --package-path Benchmarks benchmark
