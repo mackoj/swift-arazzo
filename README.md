@@ -467,4 +467,18 @@ git switch main && swift package --package-path Benchmarks --allow-writing-to-pa
 git switch - && swift package --package-path Benchmarks benchmark baseline compare main
 ```
 
-CI runs on macOS and on Linux (Swift 6.4), and checks the [architecture rules](docs/architecture-rules.md) on macOS. Pull requests also run the [swiftlang soundness checks](https://github.com/swiftlang/github-workflows) (swift-format, DocC, API breakage, YAML, shell, symlinks) and audit the workflows with actionlint and zizmor.
+`swift test --package-path Consumer` builds a separate package that uses the three products the way an app does, as a
+dependency and through their public API only. Set `SWIFT_ARAZZO_VERSION` to a tag to test that release from GitHub
+instead of the checkout.
+
+CI runs on macOS and on Linux (Swift 6.4.3), and checks the [architecture rules](docs/architecture-rules.md) on macOS.
+Pull requests also run the [swiftlang soundness checks](https://github.com/swiftlang/github-workflows) (swift-format,
+DocC, API breakage, YAML, shell, symlinks) and audit the workflows with actionlint and zizmor. A draft, or a change
+that only touches prose, skips the Swift jobs.
+
+## Contributing
+
+Contributions are welcome from everyone, through the same process and review. Bug fixes and documentation
+can go straight to a pull request; new features and API changes start with an issue. [CONTRIBUTING.md](CONTRIBUTING.md)
+explains how, [SECURITY.md](SECURITY.md) how to report a vulnerability privately, and everyone taking part follows the
+[Code of Conduct](CODE_OF_CONDUCT.md).

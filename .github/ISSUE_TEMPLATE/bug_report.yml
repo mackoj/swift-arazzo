@@ -1,0 +1,39 @@
+name: Bug report
+description: Something does not work as the Arazzo specification or the documentation says it should.
+labels: [bug, needs-triage]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The swift-arazzo version, the Arazzo version the document declares, and the Swift version and platform.
+      placeholder: 1.0.0, arazzo 1.0.1, Swift 6.4, macOS 26
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Decoding or encoding (JSON or YAML)
+        - Validation
+        - Runtime expressions or criteria evaluation
+        - ArazzoKitBuilder
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: The smallest Arazzo document, and the code that reads, validates or evaluates it, that shows the problem.
+      render: swift
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual result
+      description: What you expected, what you got, and the source for the expectation (specification section, docs).
+    validations:
+      required: true
