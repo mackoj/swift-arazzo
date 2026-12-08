@@ -8,6 +8,9 @@ Write Arazzo documents in Swift with result builders.
 `jsonData()`, `yamlString()` and `validate()` work on the result unchanged. It depends only on `ArazzoKit`, which it
 re-exports.
 
+Upgrading from 0.x: the builder's API is unchanged, and the
+[migration guide](https://github.com/mackoj/swift-arazzo/blob/main/docs/migrating-to-1.0.md) covers `ArazzoKit`.
+
 ```swift
 import ArazzoKitBuilder
 

@@ -2,7 +2,8 @@
 
 ## Unreleased (1.0.0-rc.1)
 
-The public API that 1.0 keeps (#42). Breaking by design: each change below has a one-line replacement.
+The public API that 1.0 keeps (#42). Breaking by design: each change below has a one-line replacement, and
+[the migration guide](docs/migrating-to-1.0.md) shows each one in code, from 0.1.x on.
 
 ### Evaluation outcomes (#26)
 

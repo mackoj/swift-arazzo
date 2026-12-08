@@ -33,7 +33,8 @@ Benchmarks, rules, docs and the site alone need no release.
    gh release create <version> --target main --title <version> --notes-file notes.md
    ```
 
-   The notes open with what changed for a client in a sentence or two, then a table when performance changed, then
+   The notes open with what changed for a client in a sentence or two, linking `docs/migrating-to-1.0.md` (or the
+   guide for that major version) when the release breaks source, then a table when performance changed, then
    `## What's Changed` (one line per pull request since the last tag, `* <title> by @<author> in <url>`) and
    `**Full Changelog**: https://github.com/mackoj/swift-arazzo/compare/<previous>...<version>`.
 4. Check the published tag as a client would, on macOS and on Linux (the container command in `CONSTRAINTS.md`):
