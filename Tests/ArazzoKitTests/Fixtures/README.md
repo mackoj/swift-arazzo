@@ -8,3 +8,7 @@
   [Arazzo 1.1.0](https://github.com/OAI/Arazzo-Specification/blob/main/versions/1.1.0.md), unmodified
   (Apache License 2.0).
 - `async-order-1.1.arazzo.yaml` was written for this package and exercises every Arazzo 1.1 feature.
+- `support-matrix-1.0.arazzo.yaml` was written for this package and uses every runtime expression source, reference
+  and criterion type that Arazzo 1.0 and 1.1 share, one per row of the README's support table.
+- `adopt-pet.arazzo.yaml` and `adopt-pet.arazzo.json` were written for this package: one workflow, in which a step's
+  output feeds the next step's input, in both formats. `ParityTests` builds it a third time with `ArazzoKitBuilder`.
