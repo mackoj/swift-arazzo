@@ -1,0 +1,38 @@
+arazzo: 1.1.0
+info:
+  title: Adopt a pet
+  version: 1.0.0
+sourceDescriptions:
+  - name: petstore
+    url: https://example.com/petstore.openapi.yaml
+    type: openapi
+workflows:
+  - workflowId: adoptPet
+    inputs:
+      type: object
+      properties:
+        status:
+          type: string
+    steps:
+      - stepId: findPet
+        operationId: findPetsByStatus
+        parameters:
+          - name: status
+            in: query
+            value: $inputs.status
+        successCriteria:
+          - condition: $statusCode == 200
+        outputs:
+          petId: $response.body#/0/id
+      - stepId: adopt
+        operationId: adoptPet
+        parameters:
+          - name: petId
+            in: path
+            value: $steps.findPet.outputs.petId
+        successCriteria:
+          - condition: $statusCode == 201
+        outputs:
+          adoptionId: $response.body#/id
+    outputs:
+      adoptionId: $steps.adopt.outputs.adoptionId

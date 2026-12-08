@@ -134,6 +134,18 @@ struct ReadmeTests {
         #expect(adopt.workflows[0].outputs["adoptedName"]?.runtimeExpression.rawValue == "$steps.getPet.outputs.name")
     }
 
+    @Test func reportingAndFixingABrokenReference() throws {
+        let yaml = try Fixtures.text("adopt-pet.arazzo.yaml")
+        let typo = yaml.replacing("$steps.findPet.outputs.petId", with: "$steps.findPets.outputs.petId")
+        let issues = try Arazzo.Document(yaml: typo).validate()
+        #expect(issues.map(\.path) == ["/workflows/0/steps/1/parameters/0/value"])
+        #expect(
+            issues.map(\.message) == [
+                "'$steps.findPets.outputs.petId' references unknown step 'findPets' in workflow 'adoptPet'."
+            ])
+        #expect(try Arazzo.Document(yaml: yaml).validate().isEmpty)
+    }
+
     @Test func expressionsAndEvaluation() throws {
         let expression = try Arazzo.RuntimeExpression("$steps.login.outputs.token#/access")
         #expect(
