@@ -475,8 +475,8 @@ let order      = try workflow.executionOrder(components: document.components)   
     <h2>Tested against the specification. Measured on every change.</h2>
     <div class="stats">
       <div class="stat"><b>10</b><span>descriptions decoded, round-tripped and validated in the tests: the specification's published examples, a fixture using every 1.1 feature and one per row of the support table</span></div>
+      <div class="stat"><b>74</b><span>documents from the Arazzo 1.1 JSON Schema's test suite, each checked: the library agrees with the schema or the test names the rule that differs</span></div>
       <div class="stat"><b>715 / 715</b><span>RFC 9535 JSONPath compliance cases passed by swift-jsonpath</span></div>
-      <div class="stat"><b>2</b><span>CI builds on every change: Linux and macOS on Swift 6.4, plus API-breakage and DocC checks</span></div>
       <div class="stat"><b>2.2×</b><span>faster validation in 0.1.1, with half the allocations</span></div>
     </div>
     <div class="table-scroll">

@@ -92,8 +92,14 @@ enum BuiltInRules {
         var graph: [String: Set<String>] = [:]
         for (index, workflow) in document.workflows.enumerated() {
             var local = Set<String>()
+            var listed = Set<String>()
             for (depIndex, dependency) in workflow.dependsOn.enumerated() {
                 let path = "/workflows/\(index)/dependsOn/\(depIndex)"
+                // The 1.1 schema makes `dependsOn` `uniqueItems`.
+                guard listed.insert(dependency).inserted else {
+                    report.error(path, "'\(dependency)' is listed twice in dependsOn.")
+                    continue
+                }
                 guard let reference = Arazzo.WorkflowReference(dependency) else {
                     report.error(
                         path,
@@ -240,8 +246,14 @@ enum BuiltInRules {
     static let stepDependencies = Arazzo.ValidationRule("step-dependencies") { document, report in
         for (wIndex, workflow) in document.workflows.enumerated() {
             for (sIndex, step) in workflow.steps.enumerated() {
+                var listed = Set<String>()
                 for (dIndex, entry) in step.dependsOn.enumerated() {
                     let path = "/workflows/\(wIndex)/steps/\(sIndex)/dependsOn/\(dIndex)"
+                    // The 1.1 schema makes `dependsOn` `uniqueItems`.
+                    guard listed.insert(entry).inserted else {
+                        report.error(path, "'\(entry)' is listed twice in dependsOn.")
+                        continue
+                    }
                     guard let reference = Arazzo.StepReference(entry) else {
                         report.error(
                             path,
@@ -306,8 +318,9 @@ enum BuiltInRules {
                 if let timeout = step.timeout, timeout < 0 {
                     report.error(path + "/timeout", "timeout MUST be a non-negative number of milliseconds.")
                 }
+                // "Only applicable to asyncapi steps with action receive" (Step Object); the 1.1 schema rejects it.
                 if step.correlationId != nil, step.action != .receive {
-                    report.warning(
+                    report.error(
                         path + "/correlationId", "correlationId only applies to asyncapi steps with action 'receive'.")
                 }
                 if step.action != nil || step.correlationId != nil {
@@ -318,8 +331,9 @@ enum BuiltInRules {
                             path + "/action",
                             "action/correlationId only apply to asyncapi steps, but '\(name)' is \(type.rawValue).")
                     }
+                    // The 1.1 schema rejects them on a step that runs a workflow.
                     if step.target.isWorkflow {
-                        report.warning(path + "/action", "action/correlationId do not apply to workflow steps.")
+                        report.error(path + "/action", "action/correlationId do not apply to workflow steps.")
                     }
                 }
                 if step.action == .receive, step.successCriteria == nil {

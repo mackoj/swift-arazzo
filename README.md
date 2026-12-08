@@ -500,14 +500,27 @@ References, components and criteria. Running a workflow (calling operations, fol
 | Reusable Objects (`reference`) to `components.parameters`, `successActions`, `failureActions` | 1.0 | Supported | Supported: an error for a missing component or one of the wrong type | Supported: `Components.resolve` | [`components`](Tests/ArazzoKitTests/SupportMatrixTests.swift), [`reusableReferences`](Tests/ArazzoKitTests/ValidationTests.swift) |
 | Workflow `inputs` as `$ref` to `components.inputs` | 1.0 | Supported | Supported: an error for a missing schema | Supported: `resolvedInputs(for:)` | [`components`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
 | Step targets `operationId`, `operationPath`, `workflowId` | 1.0 | Supported | Supported: an error for an unknown source description or workflow | Unsupported: needs the source documents; `operationReference` splits them | [`workflowAndStepReferences`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
-| Workflow `dependsOn` | 1.0 | Supported | Supported: an error for an unknown workflow or a cycle | Unsupported: no workflow ordering API | [`workflowAndStepReferences`](Tests/ArazzoKitTests/SupportMatrixTests.swift), [`workflowReferences`](Tests/ArazzoKitTests/ValidationTests.swift) |
-| Step `dependsOn` | 1.1 | Supported | Supported: an error for an unknown step or a cycle, a warning under 1.0 | Supported: `executionOrder` | [`workflowAndStepReferences`](Tests/ArazzoKitTests/SupportMatrixTests.swift), [`stepDependencyCycles`](Tests/ArazzoKitTests/ValidationTests.swift) |
+| Workflow `dependsOn` | 1.0 | Supported | Supported: an error for an unknown or repeated workflow, or a cycle | Unsupported: no workflow ordering API | [`workflowAndStepReferences`](Tests/ArazzoKitTests/SupportMatrixTests.swift), [`workflowReferences`](Tests/ArazzoKitTests/ValidationTests.swift) |
+| Step `dependsOn` | 1.1 | Supported | Supported: an error for an unknown or repeated step, or a cycle, a warning under 1.0 | Supported: `executionOrder` | [`workflowAndStepReferences`](Tests/ArazzoKitTests/SupportMatrixTests.swift), [`stepDependencyCycles`](Tests/ArazzoKitTests/ValidationTests.swift) |
 | `goto` to a `stepId` or `workflowId` | 1.0 | Supported | Supported: an error for an unknown step or workflow | Unsupported: execution is out of scope | [`workflowAndStepReferences`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
 | `simple` criteria | 1.0 | Supported | Supported: an error for a condition that does not parse | Supported | [`simpleCriteria`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
 | `regex` criteria | 1.0 | Supported | Supported: an error for a pattern that does not compile | Supported, with Swift `Regex` | [`regexCriteria`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
 | `jsonpath` criteria | 1.0 (`rfc9535` in 1.1) | Supported | Supported: a warning for `rfc9535` under 1.0 | Supported: passes when the path selects at least one node | [`jsonPathCriteria`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
 | `xpath` criteria | 1.0 | Supported | Supported: the version is checked | Unsupported: `evaluate` throws `EvaluationError.unsupported(.xPath)` and `isSatisfied` is `false`, unless a `QueryEvaluator` supports XPath | [`xPathCriteria`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
 | Selector Objects, `targetSelectorType`, `querystring`, AsyncAPI steps | 1.1 | Supported | Supported: a warning under 1.0 | Supported: JSONPath and JSON Pointer built in, XPath through a `QueryEvaluator` | [`arazzo11FeaturesAreReportedUnder10`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+
+### Against the specification's schema tests
+
+The Arazzo 1.1 JSON Schema ships with a test suite: 44 documents it accepts and 30 it rejects.
+[`SchemaSuiteTests`](Tests/ArazzoKitTests/SchemaSuiteTests.swift) runs all 74. ArazzoKit reports at least one error
+for every document the schema rejects but one, and no error for 35 of the documents it accepts. The 10 differences
+are deliberate:
+
+- 9 documents the schema accepts break a rule it cannot express, so validation reports an error: a `channelPath` or
+  `operationPath` that is not a runtime expression (the upstream `characterization-*` cases exist to show this), a
+  source description named with the wrong case, a `jsonpath` condition such as `$.access_token != null` that is not
+  RFC 9535, and `$response.headers.Location`, which the ABNF spells `$response.header.Location`.
+- `dependsOn: []` on a step, which the schema rejects, reads as no dependencies, like an absent `dependsOn`.
 
 ### Swift types
 

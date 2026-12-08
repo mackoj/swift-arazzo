@@ -57,42 +57,4 @@ enum Detect {
             !($0.inherits(from: "Hashable") && $0.inherits(from: "Sendable"))
         }
     }
-
-    /// `try` inside an `#expect` or `#require` argument that does not itself start with `try`. A `try` inside a
-    /// closure argument is in a throwing closure, so it is not one.
-    static func nestedTryInExpectations(in scope: Scope) -> [Match<TryExprSyntax>] {
-        scope.containing("#expect", "#require").nodes(of: MacroExpansionExprSyntax.self) {
-            ["expect", "require"].contains($0.node.macroName.text)
-        }
-        .flatMap { macro in
-            macro.node.arguments.filter { !startsWithTry($0.expression) }
-                .flatMap { TryFinder.tries(in: $0.expression) }
-                .map { Match(node: $0, file: macro.file) }
-        }
-    }
-
-    /// `try a == b` is not folded by the parser: it is a sequence whose first element is the `try`, which covers
-    /// the whole expression.
-    private static func startsWithTry(_ expression: ExprSyntax) -> Bool {
-        if expression.is(TryExprSyntax.self) { return true }
-        return expression.as(SequenceExprSyntax.self)?.elements.first?.is(TryExprSyntax.self) == true
-    }
-}
-
-/// The `try` expressions under a node, outside closures.
-private final class TryFinder: SyntaxVisitor {
-    var found: [TryExprSyntax] = []
-
-    static func tries(in node: some SyntaxProtocol) -> [TryExprSyntax] {
-        let finder = TryFinder(viewMode: .sourceAccurate)
-        finder.walk(node)
-        return finder.found
-    }
-
-    override func visit(_ node: TryExprSyntax) -> SyntaxVisitorContinueKind {
-        found.append(node)
-        return .skipChildren
-    }
-
-    override func visit(_ node: ClosureExprSyntax) -> SyntaxVisitorContinueKind { .skipChildren }
 }
