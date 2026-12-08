@@ -2,6 +2,7 @@ import ArazzoKit
 import ArazzoKitYAML
 import Benchmark
 import Foundation
+import JSONPath
 
 /// The published examples the test suite decodes, read from `Tests/ArazzoKitTests/Fixtures` so there is one copy.
 enum Fixtures {
@@ -205,7 +206,7 @@ let benchmarks: @Sendable () -> Void = {
 
     // The criterion above renders its template and compiles the JSONPath on every evaluation; a compiled path
     // reused against the same body is the floor it could reach.
-    let compiled = try! Arazzo.BuiltInQueries.jsonPath("$.pets[?@.status == 'available']", version: .rfc9535)
+    let compiled = try! JSONPath("$.pets[?@.status == 'available']")
     let body = context.response!.body!
 
     Benchmark("Query a compiled JSONPath", configuration: .init(timeUnits: .nanoseconds, scalingFactor: .kilo)) {
