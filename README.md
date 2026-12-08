@@ -43,7 +43,7 @@ cannot express.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/mackoj/swift-arazzo.git", from: "0.2.0"),
+    .package(url: "https://github.com/mackoj/swift-arazzo.git", from: "1.0.0-rc.1"),
 ],
 targets: [
     .target(name: "MyTool", dependencies: [
@@ -64,7 +64,7 @@ enabled by default. Opt out to avoid building swift-yaml; `ArazzoKitYAML` is the
 JSON remains available through `ArazzoKit`:
 
 ```swift
-.package(url: "https://github.com/mackoj/swift-arazzo.git", from: "0.2.0", traits: []),
+.package(url: "https://github.com/mackoj/swift-arazzo.git", from: "1.0.0-rc.1", traits: []),
 ```
 
 | Product         | Depends on                         | Purpose                                  |
