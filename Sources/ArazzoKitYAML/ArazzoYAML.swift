@@ -23,7 +23,7 @@ extension Arazzo.Document {
 
     /// Decodes an Arazzo Description from UTF-8 YAML (or JSON) data.
     ///
-    /// - Throws: `DecodingError.dataCorrupted` when the data is not UTF-8, and otherwise what ``init(yaml:options:)``
+    /// - Throws: `DecodingError.dataCorrupted` when the data is not UTF-8, and otherwise what `init(yaml:options:)`
     ///   throws.
     public init(yaml data: Data, options: Arazzo.DecodingOptions = .init()) throws {
         guard let string = String(data: data, encoding: .utf8) else {
@@ -34,7 +34,7 @@ extension Arazzo.Document {
 
     /// Decodes an Arazzo Description from JSON or YAML data, read as JSON when its first non-whitespace byte is `{`.
     ///
-    /// - Throws: What `init(json:options:)` or ``init(yaml:options:)`` throws, for the format it was read as.
+    /// - Throws: What `init(json:options:)` or `init(yaml:options:)` throws, for the format it was read as.
     public init(jsonOrYAML data: Data, options: Arazzo.DecodingOptions = .init()) throws {
         let firstNonWhitespace = data.first { !(" \t\r\n" as String).utf8.contains($0) }
         if firstNonWhitespace == UInt8(ascii: "{") {
