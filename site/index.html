@@ -270,8 +270,8 @@ try Arazzo.Condition(
     <div class="features">
       <div class="feature">
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
-        <h3>Arazzo 1.0 and 1.1, completely</h3>
-        <p>Every object, including 1.1's AsyncAPI steps, Selector Objects, Expression Type Objects, <code>querystring</code> parameters and <code>$self</code>. Using 1.1 features in a 1.0 document is flagged.</p>
+        <h3>Arazzo 1.0 and 1.1, version by version</h3>
+        <p>Every object, including 1.1's AsyncAPI steps, Selector Objects, Expression Type Objects, <code>querystring</code> parameters and <code>$self</code>. Using 1.1 features in a 1.0 document is flagged, and the support table below says what each part decodes, validates and evaluates.</p>
       </div>
       <div class="feature">
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></div>
@@ -299,6 +299,20 @@ try Arazzo.Condition(
         <p>Strict concurrency and strict memory safety, typed throws, every type <code>Sendable</code> and <code>Hashable</code>. The core module depends only on swift-jsonpath and uses FoundationEssentials on Linux, with no ICU. YAML support is an optional package trait, and the result-builder DSL a separate product.</p>
       </div>
     </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Part of the specification</th><th>Decode</th><th>Validate</th><th>Evaluate</th></tr></thead>
+        <tbody>
+          <tr><td>Runtime expressions, all 13 sources</td><td>Supported</td><td>Supported, except <code>$outputs</code> names, which are not checked</td><td>Supported; a <code>$sourceDescriptions</code> operation reference needs the source document</td></tr>
+          <tr><td>Components and Reusable Objects</td><td>Supported</td><td>Supported</td><td>Supported</td></tr>
+          <tr><td><code>workflowId</code>, <code>stepId</code>, <code>dependsOn</code>, <code>goto</code></td><td>Supported</td><td>Supported</td><td>Step order; running a workflow is out of scope</td></tr>
+          <tr><td><code>simple</code>, <code>regex</code> and <code>jsonpath</code> criteria</td><td>Supported</td><td>Supported</td><td>Supported</td></tr>
+          <tr><td><code>xpath</code> criteria</td><td>Supported</td><td>Supported</td><td>Through a <code>QueryEvaluator</code>; otherwise an unsupported-language error</td></tr>
+          <tr><td>1.1 additions</td><td>Supported</td><td>Flagged in a 1.0 document</td><td>Supported</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Per version and per expression, each row proven by a test: <a href="https://github.com/mackoj/swift-arazzo#support-by-specification-version">support by specification version</a> in the README.</p>
   </div>
 </section>
 
@@ -460,7 +474,7 @@ let order      = try workflow.executionOrder(components: document.components)   
     <p class="eyebrow">Quality and speed</p>
     <h2>Tested against the specification. Measured on every change.</h2>
     <div class="stats">
-      <div class="stat"><b>8</b><span>descriptions decoded, round-tripped and validated in the tests: the specification's published examples and a fixture using every 1.1 feature</span></div>
+      <div class="stat"><b>10</b><span>descriptions decoded, round-tripped and validated in the tests: the specification's published examples, a fixture using every 1.1 feature and one per row of the support table</span></div>
       <div class="stat"><b>715 / 715</b><span>RFC 9535 JSONPath compliance cases passed by swift-jsonpath</span></div>
       <div class="stat"><b>2</b><span>CI builds on every change: Linux and macOS on Swift 6.4, plus API-breakage and DocC checks</span></div>
       <div class="stat"><b>2.2×</b><span>faster validation in 0.1.1, with half the allocations</span></div>

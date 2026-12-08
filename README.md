@@ -298,6 +298,25 @@ let summaries = Arazzo.ValidationRule("workflow-summary") { document, report in
 let issues = document.validate(using: .default.adding(summaries).removing("async-steps"))
 ```
 
+#### Reporting and fixing a broken reference
+
+[`adopt-pet.arazzo.yaml`](Tests/ArazzoKitTests/Fixtures/adopt-pet.arazzo.yaml) passes the pet found by its first step
+to its second. Mistype the first step's ID in that reference and validation reports where:
+
+```swift
+let typo = yaml.replacing("$steps.findPet.outputs.petId", with: "$steps.findPets.outputs.petId")
+for issue in try Arazzo.Document(yaml: typo).validate() {
+    print(issue.path)      // /workflows/0/steps/1/parameters/0/value
+    print(issue.message)   // '$steps.findPets.outputs.petId' references unknown step 'findPets' in workflow 'adoptPet'.
+}
+```
+
+The path is a JSON Pointer into the document: the first workflow's second step, its first parameter's `value`. Correct
+the step ID there and `validate()` returns no issues. The same workflow written as
+[JSON](Tests/ArazzoKitTests/Fixtures/adopt-pet.arazzo.json) or with `ArazzoKitBuilder` decodes to an equal model and
+gets the same report. With the builder, take the reference from the step's handle instead of writing it:
+`findPet.output("petId")` always names the step it came from.
+
 ### Runtime expressions
 
 ```swift
@@ -415,6 +434,48 @@ The resolution helpers throw only `Arazzo.ResolutionError`, and `executionOrder`
 
 ## Specification coverage
 
+### Support by specification version
+
+What each operation does with each part of the specification, for Arazzo 1.0 and 1.1. **Decode** reads it into the
+models (JSON with `ArazzoKit`, YAML with `ArazzoKitYAML`) and encodes it back; **Validate** is what `validate()`
+reports about it; **Evaluate** is what `EvaluationContext` and the criteria and selector APIs compute. Each row's test
+in [`SupportMatrixTests.swift`](Tests/ArazzoKitTests/SupportMatrixTests.swift) proves it on
+[`support-matrix-1.0.arazzo.yaml`](Tests/ArazzoKitTests/Fixtures/support-matrix-1.0.arazzo.yaml) (what both versions
+share) or [`async-order-1.1.arazzo.yaml`](Tests/ArazzoKitTests/Fixtures/async-order-1.1.arazzo.yaml) (what 1.1 adds).
+
+Runtime expressions. Missing runtime data has no value: `resolve` returns `nil`, and a JSON `null` is `.null`.
+
+| Expression | Since | Decode | Validate | Evaluate | Test |
+|---|---|---|---|---|---|
+| `$url`, `$method`, `$statusCode` | 1.0 | Supported | Supported: syntax (their values exist only at run time) | Supported | [`urlMethodAndStatusCode`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+| `$request.*`, `$response.*` (`header`, `query`, `path`, `body` with a JSON Pointer) | 1.0 | Supported | Supported: syntax | Supported: header names ignore case; `~0` and `~1` unescape | [`requestAndResponse`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+| `$message.*` (`header`, `payload`) | 1.1 | Supported | Partial: under 1.0 the async step that receives the message is reported, not the expression | Supported | [`message`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+| `$self` | 1.1 | Supported | Supported: a warning under 1.0, or when the document has no `$self` | Supported | [`selfURI`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+| `$inputs.*` | 1.0 | Supported | Supported: a warning for an input the schema does not declare | Supported, with dotted paths | [`inputs`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+| `$outputs.*` | 1.0 | Supported | Partial: not checked against the workflow's outputs | Supported | [`outputs`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+| `$steps.*` | 1.0 | Supported | Supported: an error for an unknown step or a forward reference, a warning for an undeclared output | Supported | [`steps`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+| `$workflows.*` | 1.0 | Supported | Supported: an error for an unknown workflow, a warning for an undeclared input or output | Supported | [`workflows`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+| `$sourceDescriptions.*` | 1.0 | Supported | Supported: an error for an unknown source description | Partial: `name`, `url` and `type`; an operation or workflow reference is `nil`, since it needs the source document | [`sourceDescriptions`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+| `$components.*` | 1.0 | Supported | Supported: an error for a missing component | Supported: the component as JSON | [`components`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+
+References, components and criteria. Running a workflow (calling operations, following `goto`) is out of scope.
+
+| Feature | Since | Decode | Validate | Evaluate | Test |
+|---|---|---|---|---|---|
+| Reusable Objects (`reference`) to `components.parameters`, `successActions`, `failureActions` | 1.0 | Supported | Supported: an error for a missing component or one of the wrong type | Supported: `Components.resolve` | [`components`](Tests/ArazzoKitTests/SupportMatrixTests.swift), [`reusableReferences`](Tests/ArazzoKitTests/ValidationTests.swift) |
+| Workflow `inputs` as `$ref` to `components.inputs` | 1.0 | Supported | Supported: an error for a missing schema | Supported: `resolvedInputs(for:)` | [`components`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+| Step targets `operationId`, `operationPath`, `workflowId` | 1.0 | Supported | Supported: an error for an unknown source description or workflow | Unsupported: needs the source documents; `operationReference` splits them | [`workflowAndStepReferences`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+| Workflow `dependsOn` | 1.0 | Supported | Supported: an error for an unknown workflow or a cycle | Unsupported: no workflow ordering API | [`workflowAndStepReferences`](Tests/ArazzoKitTests/SupportMatrixTests.swift), [`workflowReferences`](Tests/ArazzoKitTests/ValidationTests.swift) |
+| Step `dependsOn` | 1.1 | Supported | Supported: an error for an unknown step or a cycle, a warning under 1.0 | Supported: `executionOrder` | [`workflowAndStepReferences`](Tests/ArazzoKitTests/SupportMatrixTests.swift), [`stepDependencyCycles`](Tests/ArazzoKitTests/ValidationTests.swift) |
+| `goto` to a `stepId` or `workflowId` | 1.0 | Supported | Supported: an error for an unknown step or workflow | Unsupported: execution is out of scope | [`workflowAndStepReferences`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+| `simple` criteria | 1.0 | Supported | Supported: an error for a condition that does not parse | Supported | [`simpleCriteria`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+| `regex` criteria | 1.0 | Supported | Supported: an error for a pattern that does not compile | Supported, with Swift `Regex` | [`regexCriteria`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+| `jsonpath` criteria | 1.0 (`rfc9535` in 1.1) | Supported | Supported: a warning for `rfc9535` under 1.0 | Supported: passes when the path selects at least one node | [`jsonPathCriteria`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+| `xpath` criteria | 1.0 | Supported | Supported: the version is checked | Unsupported: `evaluate` throws `EvaluationError.unsupportedQueryLanguage(.xPath)` and `isSatisfied` is `false`, unless a `QueryEvaluator` supports XPath | [`xPathCriteria`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+| Selector Objects, `targetSelectorType`, `querystring`, AsyncAPI steps | 1.1 | Supported | Supported: a warning under 1.0 | Supported: JSONPath and JSON Pointer built in, XPath through a `QueryEvaluator` | [`arazzo11FeaturesAreReportedUnder10`](Tests/ArazzoKitTests/SupportMatrixTests.swift) |
+
+### Swift types
+
 | Arazzo object                     | Swift type                                        |
 |-----------------------------------|---------------------------------------------------|
 | Arazzo Specification Object       | `Arazzo.Document`                                 |
@@ -447,7 +508,8 @@ swift test
 
 The test suite decodes, round-trips and validates the examples published in
 [OAI/Arazzo-Specification](https://github.com/OAI/Arazzo-Specification) (Apache-2.0) plus a 1.1
-fixture covering every new feature. The JSONPath engine's own tests — the
+fixture covering every new feature, a fixture for the [support table](#support-by-specification-version), and one
+workflow written as JSON, as YAML and with `ArazzoKitBuilder` that must give one model. The JSONPath engine's own tests — the
 [JSONPath Compliance Test Suite](https://github.com/jsonpath-standard/jsonpath-compliance-test-suite)
 and the ported [Sextant](https://github.com/KittyMac/Sextant) suite — live in
 [swift-jsonpath](https://github.com/mackoj/swift-jsonpath). Validation finds a few genuine mistakes in the upstream

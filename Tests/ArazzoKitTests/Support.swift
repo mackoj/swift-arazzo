@@ -21,6 +21,8 @@ enum Fixtures {
         official10 + [
             "pet-purchase-spec-example-1.1.arazzo.yaml",
             "async-order-1.1.arazzo.yaml",
+            "support-matrix-1.0.arazzo.yaml",
+            "adopt-pet.arazzo.yaml",
         ]
 
     static func text(_ name: String) throws -> String {
