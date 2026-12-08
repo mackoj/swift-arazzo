@@ -22,13 +22,14 @@ Read `CONSTRAINTS.md` before writing code. Do not weaken it to make a change pas
 - Keep README snippets compiling: `Tests/ArazzoKitTests/ReadmeTests.swift` mirrors them, so a changed snippet changes its test.
 
 ## Build and test
-- `swift build` and `swift test`; one test with `swift test --filter <Suite>/<test>`. Pipe through `xcsift` (configured in `.xcsift.toml`) for compact errors.
+- `swift build` and `swift test`; `swift test --package-path Consumer` uses the three products as a client package would (set `SWIFT_ARAZZO_VERSION` to a tag to test a release); one test with `swift test --filter <Suite>/<test>`. Pipe through `xcsift` (configured in `.xcsift.toml`) for compact errors.
 - CI (`.github/workflows/ci.yml`) runs macOS and Linux on Swift 6.4, the floor (swift-jsonpath 1.0 needs it): code must compile without Apple-only Foundation.
 - Every target builds with `strictSettings` from `Package.swift`: strict memory safety (SE-0458), the `ExistentialAny`, `InternalImportsByDefault` and `MemberImportVisibility` upcoming features, and warnings as errors (SE-0480). An import whose types appear in public API is a `public import`.
-- Format before handing back Swift changes: `swift-format format --in-place --parallel --recursive Sources Tests Package.swift Architecture Benchmarks` (config in `.swift-format`). Use the Swift 6.3 toolchain's swift-format (`swiftly run swift-format … +6.3`): the format check runs 6.3, and other versions wrap lines differently.
+- Format before handing back Swift changes: `swift-format format --in-place --parallel --recursive Sources Tests Package.swift Architecture Benchmarks Consumer` (config in `.swift-format`). Use the Swift 6.3 toolchain's swift-format (`swiftly run swift-format … +6.3`): the format check runs 6.3, and other versions wrap lines differently.
 - Architecture rules: `swift test --package-path Architecture` (macOS only) runs the mechanical part of `CODING_STANDARDS.md` and `CONSTRAINTS.md` as [swift-llm-check](https://github.com/mackoj/swift-llm-check) rules, listed in `docs/architecture-rules.md`. A failure prints the rule, why it exists and how to fix it: fix the code, never add a baseline. A new or changed rule needs its rationale and bad and good examples, a `DetectorTests` case, and `LLM_CHECK_RECORD=1 swift test --package-path Architecture` to regenerate the document.
 - Benchmarks: `swift package --package-path Benchmarks benchmark`. A change made for speed or memory states its before and after in the pull request; a change to a hot path (parsing, decoding, validation) checks it did not regress. Measuring, comparing and profiling: `docs/performance.md`.
-- Merging and releasing: `docs/releasing.md`.
+- CI skips its Swift jobs for a draft and for a change that only touches prose, the site's other files or the licence (`.github/scripts/swift-changes.sh`); `README.md`, `site/index.html` and `docs/architecture-rules.md` still count as Swift. Branch protection requires the `CI passed` and `Soundness passed` jobs: a new job goes under their `needs`, not into the ruleset.
+- Merging and releasing: `docs/releasing.md`. Outside contributions follow `CONTRIBUTING.md`.
 - Pull requests also run `.github/workflows/soundness.yml`: swiftlang's soundness checks (format, DocC with warnings as errors, API breakage against the base branch, YAML lint, shellcheck, broken symlinks) plus actionlint and zizmor on the workflows. A deliberate API break is called out in the pull request.
 
 ## Agent skills

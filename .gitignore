@@ -11,3 +11,5 @@ xcuserdata/
 DerivedData/
 *.xcodeproj
 Package.resolved
+/Consumer/.build
+/Consumer/.swiftpm
