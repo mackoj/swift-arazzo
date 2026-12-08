@@ -53,6 +53,15 @@ absence. `isSatisfied` and `areSatisfied` are unchanged: any error fails the cri
 | `Components.noComponents` | `Components()` |
 | `AnyCodingKey`, `JSONValue.embeddedStringValue`, `SpecificationVersion.supportedFeatureSets` | internal; `isSupported` answers the version question |
 
+### Validation follows the 1.1 schema (#24)
+
+The Arazzo 1.1 JSON Schema's test suite is vendored and checked document by document (README, "Against the
+specification's schema tests"). Three things it rejects are now errors:
+
+- a repeated entry in a workflow's or a step's `dependsOn` (was not reported);
+- `correlationId` on a step whose `action` is not `receive` (was a warning);
+- `action` or `correlationId` on a step that runs a workflow (was a warning).
+
 ### Also
 
 - [ADR 1](docs/adr/0001-typed-errors-and-evaluation-outcomes.md) records the error rule: an error that comes from

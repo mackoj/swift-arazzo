@@ -12,3 +12,8 @@
   and criterion type that Arazzo 1.0 and 1.1 share, one per row of the README's support table.
 - `adopt-pet.arazzo.yaml` and `adopt-pet.arazzo.json` were written for this package: one workflow, in which a step's
   output feeds the next step's input, in both formats. `ParityTests` builds it a third time with `ArazzoKitBuilder`.
+- `schema-tests/pass/` and `schema-tests/fail/` are the Arazzo 1.1 JSON Schema's test suite, copied unmodified from
+  [`tests/schema`](https://github.com/OAI/Arazzo-Specification/tree/22be335abb8b70f33ac328290adf52edeef8739e/tests/schema) of the
+  OAI/Arazzo-Specification repository at commit `22be335abb8b` on `v1.1-dev` (Apache License 2.0): 44 documents the
+  schema accepts and 30 it rejects. `SchemaSuiteTests` checks ArazzoKit against each one and lists every difference
+  with its reason.
