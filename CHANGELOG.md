@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0 (2026-12-08)
+
+The first stable release: 1.x keeps this API. It is 1.0.0-rc.1 with the README and site installing 1.0.0; the rc
+section below lists everything that changed since 0.3.0, and [the migration guide](docs/migrating-to-1.0.md) shows it
+in code.
+
 ## 1.0.0-rc.1 (2026-12-08)
 
 The public API that 1.0 keeps (#42). Breaking by design: each change below has a one-line replacement, and
