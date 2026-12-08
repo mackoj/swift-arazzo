@@ -63,7 +63,7 @@ extension Arazzo {
         public static let latest: Self = .v1_1_0
 
         /// Versions whose feature set is fully modelled by this library.
-        public static let supportedFeatureSets: [(major: Int, minor: Int)] = [(1, 0), (1, 1)]
+        static let supportedFeatureSets: [(major: Int, minor: Int)] = [(1, 0), (1, 1)]
 
         /// `true` when the `major.minor` feature set is one this library understands.
         public var isSupported: Bool {

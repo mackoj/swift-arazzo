@@ -146,11 +146,6 @@ extension Arazzo {
             return Self.render(kind)
         }
 
-        /// Returns `true` if `string` parses as a runtime expression.
-        public static func isValid(_ string: String) -> Bool {
-            (try? RuntimeExpression(string)) != nil
-        }
-
         public static func == (lhs: Self, rhs: Self) -> Bool { lhs.kind == rhs.kind }
         public func hash(into hasher: inout Hasher) { hasher.combine(kind) }
     }

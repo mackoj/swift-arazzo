@@ -43,7 +43,6 @@ struct ConditionTests {
             ("$response.body.pets[0].name == 'rex'", true),
             ("$response.body#/pets[1]['name'] == 'tom''s'", true),
             ("!($statusCode == 500)", true),
-            ("!$response.body#/missing", true),
             ("($statusCode == 200 || $statusCode == 201) && $method == 'get'", true),
             ("$steps.login.outputs.token == 'ABC'", true),
             ("true", true),
@@ -54,6 +53,47 @@ struct ConditionTests {
     func evaluates(_ condition: String, _ expected: Bool) throws {
         let parsed = try Arazzo.Condition(condition)
         #expect(try parsed.evaluate(in: Self.context) == expected, "\(parsed)")
+    }
+
+    /// A caller tells the four outcomes apart: `false`, and the three errors (#26).
+    @Test func evaluationOutcomes() throws {
+        let missing = expression("$response.body#/missing")
+        // False: evaluated, and not satisfied.
+        #expect(try !Arazzo.Criterion.simple("$statusCode == 404").evaluate(in: Self.context))
+        // Malformed: the condition does not parse.
+        #expect(
+            throws: Arazzo.EvaluationError.malformed("Invalid condition '$statusCode === 200': use '==' for equality")
+        ) {
+            try Arazzo.Criterion.simple("$statusCode === 200").evaluate(in: Self.context)
+        }
+        // Missing data: an operand reads a value the context does not hold.
+        #expect(throws: Arazzo.EvaluationError.missingData(missing)) {
+            try Arazzo.Condition("!$response.body#/missing").evaluate(in: Self.context)
+        }
+        #expect(throws: Arazzo.EvaluationError.missingData(expression("$statusCode"))) {
+            try Arazzo.Condition("$statusCode == 200").evaluate(in: Arazzo.EvaluationContext())
+        }
+        // Unsupported: no evaluator handles the query language.
+        let xpath = Arazzo.Criterion(context: expression("$response.body"), condition: "//pet", type: .xPath)
+        #expect(throws: Arazzo.EvaluationError.unsupported(.xPath)) { try xpath.evaluate(in: Self.context) }
+        // Every error counts as a failed criterion.
+        #expect(!xpath.isSatisfied(in: Self.context))
+    }
+
+    /// Absent data and a JSON `null` differ, except in a comparison with the literal `null`, which tests for absence.
+    @Test func missingValuesAndJSONNull() throws {
+        let body = expression("$response.body#/empty")  // present, and JSON null
+        #expect(try Arazzo.Condition("$response.body#/empty == null").evaluate(in: Self.context))
+        #expect(try Arazzo.Condition("$response.body#/missing == null").evaluate(in: Self.context))
+        #expect(try !Arazzo.Condition("$response.body#/missing != null").evaluate(in: Self.context))
+        #expect(try !Arazzo.Condition("$response.body#/empty == 0").evaluate(in: Self.context))
+        #expect(throws: Arazzo.EvaluationError.missingData(expression("$response.body#/missing"))) {
+            try Arazzo.Condition("$response.body#/missing == 0").evaluate(in: Self.context)
+        }
+        #expect(try Arazzo.Value.expression(body).evaluate(in: Self.context) == .null)
+        #expect(throws: Arazzo.EvaluationError.missingData(expression("$inputs.absent"))) {
+            try Arazzo.Value.expression(expression("$inputs.absent")).evaluate(in: Self.context)
+        }
     }
 
     @Test(
@@ -152,7 +192,7 @@ struct ConditionTests {
         #expect(try select("$.pets[*].id") == [1, 2])  // several nodes → an array
         #expect(try select("$.nope") == nil)
         #expect(try select("/pets/1/name", .jsonPointer) == "Tom's")
-        #expect(throws: Arazzo.EvaluationError.unsupportedQueryLanguage(.xPath)) { try select("/a", .xPath) }
+        #expect(throws: Arazzo.EvaluationError.unsupported(.xPath)) { try select("/a", .xPath) }
     }
 
     @Test func selectorsSubstituteEmbeddedExpressions() throws {
@@ -271,9 +311,9 @@ struct ConditionTests {
     @Test func contextResolvesDottedInputsAndDocumentFields() throws {
         let document = try Fixtures.document("async-order-1.1.arazzo.yaml")
         let context = Arazzo.EvaluationContext(inputs: ["productDetails": ["productId": "p-1"]], document: document)
-        #expect(try context.resolve(expression("$inputs.productDetails.productId")) == "p-1")
-        #expect(try context.resolve(expression("$sourceDescriptions.orders.url")) == "./orders.asyncapi.yaml")
-        #expect(try context.resolve(expression("$self")) == .string(document.selfURI!))
-        #expect(try context.resolve(expression("$components.parameters.storeId"))?["in"] == "header")
+        #expect(context.resolve(expression("$inputs.productDetails.productId")) == "p-1")
+        #expect(context.resolve(expression("$sourceDescriptions.orders.url")) == "./orders.asyncapi.yaml")
+        #expect(context.resolve(expression("$self")) == .string(document.selfURI!))
+        #expect(context.resolve(expression("$components.parameters.storeId"))?["in"] == "header")
     }
 }

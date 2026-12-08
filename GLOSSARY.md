@@ -122,8 +122,12 @@ A named check over a whole Document. The default set encodes the Specification: 
 _Avoid_: lint, Criterion
 
 **Validation issue** (`Arazzo.ValidationIssue`):
-One finding: a Severity, a JSON Pointer path to the offending location, a message and the name of the rule that raised it.
+One finding: a Severity, a Kind, a JSON Pointer path to the offending location with the `workflowId` and `stepId` it falls in, a message and the name of the rule that raised it. Its **kind** is _invalid_ (the document breaks the Specification or likely holds a mistake) or _unsupported_ (the document is valid, but this library does not fully handle what it uses). Callers match on the rule, kind, severity and path, not on the message.
 _Avoid_: error (a warning is also an issue)
+
+**Evaluation outcome**:
+What evaluating a Criterion, Condition, Selector or Value gives: `true` or `false` when it can decide, or an `Arazzo.EvaluationError` saying why not: _malformed_ (something in the document does not parse), _missing data_ (a runtime value is absent; a JSON `null` is present) or _unsupported_ (a query language nothing here evaluates).
+_Avoid_: undefined, unknown, null (for absent data)
 
 **Strict decoding** (`Arazzo.DecodingOptions`):
 An opt-in mode rejecting unknown properties, fields irrelevant to an action's type, and invalid expressions. The default is **lenient**: decode what can be decoded and leave the findings to validation.

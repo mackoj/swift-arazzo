@@ -142,8 +142,8 @@ struct ExampleDocumentTests {
 
     @Test func detectsJSONVersusYAML() throws {
         let document = try Fixtures.document("oauth.arazzo.yaml")
-        let fromJSON = try Arazzo.Document(contentsOf: try document.jsonData())
-        let fromYAML = try Arazzo.Document(contentsOf: Data(try document.yamlString().utf8))
+        let fromJSON = try Arazzo.Document(jsonOrYAML: try document.jsonData())
+        let fromYAML = try Arazzo.Document(jsonOrYAML: Data(try document.yamlString().utf8))
         #expect(fromJSON == document)
         #expect(fromYAML == document)
     }

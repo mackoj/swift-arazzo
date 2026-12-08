@@ -158,7 +158,7 @@ extension Arazzo.Criterion {
 
 extension Arazzo.Step {
     /// Every runtime expression the step reads, resolving reusable components through `components`.
-    public func runtimeExpressions(components: Arazzo.Components = .noComponents) -> [Arazzo.RuntimeExpression] {
+    public func runtimeExpressions(components: Arazzo.Components = .init()) -> [Arazzo.RuntimeExpression] {
         var result: [Arazzo.RuntimeExpression] = []
         for parameter in parameters {
             if let resolved = try? components.resolve(parameter) {
@@ -259,7 +259,7 @@ extension Arazzo.Workflow {
 
     /// The steps of this workflow that `step` must wait for: explicit `dependsOn` entries plus
     /// implicit dependencies from `$steps.<id>.outputs` references (as required by the specification).
-    public func localDependencies(of step: Arazzo.Step, components: Arazzo.Components = .noComponents) -> [String] {
+    public func localDependencies(of step: Arazzo.Step, components: Arazzo.Components = .init()) -> [String] {
         var result: [String] = []
         func add(_ id: String) {
             if id != step.stepId, self.step(id: id) != nil, !result.contains(id) { result.append(id) }
@@ -282,7 +282,7 @@ extension Arazzo.Workflow {
     ///
     /// - Throws: ``DependencyCycleError`` only (typed throws, SE-0413), when the dependencies are cyclic.
     public func executionOrder(
-        components: Arazzo.Components = .noComponents
+        components: Arazzo.Components = .init()
     ) throws(DependencyCycleError) -> [Arazzo.Step] {
         let dependencies = Dictionary(
             steps.map { ($0.stepId, Set(localDependencies(of: $0, components: components))) },

@@ -1,4 +1,5 @@
 import ArazzoKit
+import ArazzoKitYAML
 import Testing
 
 @Suite("Validation")
@@ -19,6 +20,42 @@ struct ValidationTests {
 
     static func workflow(_ id: String = "wf", steps: [Step], dependsOn: [String] = []) -> Arazzo.Workflow {
         Arazzo.Workflow(workflowId: id, dependsOn: dependsOn, steps: steps)
+    }
+
+    /// One call reports every problem, each with where it is and whether the document or this library is at fault
+    /// (#25).
+    @Test func diagnosticsCarryTheirLocationAndKind() throws {
+        var text = try Fixtures.text("support-matrix-1.0.arazzo.yaml")
+        text = text.replacing("arazzo: 1.0.1", with: "arazzo: 1.9.0")  // a version this library does not model
+        text = text.replacing("petId: $steps.search.outputs.petId", with: "petId: $steps.serch.outputs.petId")
+        text = text.replacing("retryAfter: 1", with: "retryAfter: -1")
+        let issues = try Arazzo.Document(yaml: text).validate()
+
+        let version = try #require(issues.first { $0.rule == "specification-version" })
+        #expect(version.kind == .unsupported)
+        #expect(version.severity == .warning)
+        #expect(version.path == "/arazzo")
+        #expect(version.workflowId == nil && version.stepId == nil)
+
+        let reference = try #require(issues.first { $0.path == "/workflows/0/outputs/petId" })
+        #expect(reference.kind == .invalid)
+        #expect(reference.severity == .error)
+        #expect(reference.workflowId == "findPet")
+        #expect(reference.stepId == nil)
+
+        let field = try #require(issues.first { $0.path == "/components/failureActions/retryLater/retryAfter" })
+        #expect(field.kind == .invalid)
+        #expect(field.severity == .error)
+        #expect(field.workflowId == nil)
+
+        // A step-level issue names its step too.
+        let unknownStep = try Arazzo.Document(
+            yaml: try Fixtures.text("support-matrix-1.0.arazzo.yaml").replacing(
+                "operationId: $sourceDescriptions.petstore.findPets",
+                with: "operationId: $sourceDescriptions.petshop.findPets")
+        ).validate()
+        #expect(unknownStep.map(\.stepId) == ["search"])
+        #expect(unknownStep.map(\.workflowId) == ["findPet"])
     }
 
     @Test func requiredListsAndUniqueness() {
@@ -359,7 +396,7 @@ struct ValidationTests {
         let document = makeDocument(workflows: [Self.workflow(steps: [Self.step("s")])])
         #expect(document.validate().isEmpty)
         #expect(document.validate(using: .default.adding(rule)).contains(rule: "workflow-summary"))
-        #expect(Arazzo.Validator.blank.adding(rule).rules.count == 1)
+        #expect(Arazzo.Validator(rules: []).adding(rule).rules.count == 1)
         try document.validateOrThrow(using: .default.adding(rule))  // warnings don't throw by default
         #expect(throws: Arazzo.ValidationError.self) {
             try document.validateOrThrow(using: .default.adding(rule), failingOn: .warning)

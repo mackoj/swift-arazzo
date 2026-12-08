@@ -6,17 +6,22 @@ import Foundation
 #endif
 
 extension Arazzo {
-    /// Resolves runtime expressions to values while a workflow executes.
+    /// Supplies the values of runtime expressions while a workflow executes.
     public protocol RuntimeExpressionResolver {
-        /// Returns the value of the expression, or `nil` when it has no value in this context.
-        func resolve(_ expression: RuntimeExpression) throws -> JSONValue?
+        /// Returns the value of the expression, or `nil` when this context has none.
+        ///
+        /// `nil` means the data is absent, which evaluation reports as ``EvaluationError/missingData(_:)``; a JSON
+        /// `null` is a value. Evaluation reports an expression that does not parse before calling this.
+        func resolve(_ expression: RuntimeExpression) -> JSONValue?
     }
 
     /// Evaluates query languages for Criterion, Selector and Payload Replacement objects.
     ///
     /// JSONPath (RFC 9535 and the Goessner/Jayway draft) and JSON Pointer are built in. Provide a
     /// `QueryEvaluator` to add XPath support or to replace the built-in JSONPath engine; return
-    /// `false` from ``supports(_:version:)`` for the languages it does not handle.
+    /// `false` from ``supports(_:version:)`` for the languages it does not handle, and the built-in engine is used.
+    /// An error it throws is reported as ``EvaluationError/malformed(_:)`` with its description, unless it is an
+    /// ``EvaluationError``.
     public protocol QueryEvaluator {
         /// Whether this evaluator handles `kind` / `version`. Defaults to `true`.
         func supports(_ kind: ExpressionType.Kind, version: ExpressionType.Version) -> Bool
@@ -33,27 +38,31 @@ extension Arazzo {
         ) throws -> JSONValue?
 
         /// The locations a target expression selects in `document` (used for payload replacements).
-        /// Defaults to unsupported.
+        /// Defaults to ``EvaluationError/unsupported(_:)``.
         func locate(
             _ target: String, kind: ExpressionType.Kind, version: ExpressionType.Version, in document: JSONValue
         ) throws -> [NormalizedPath]
     }
 
+    /// Why a criterion, condition, selector or value could not be evaluated.
+    ///
+    /// Evaluation returns `true` or `false` when it can decide, and throws one of these otherwise, so a caller tells
+    /// apart a criterion that is false from one that could not be evaluated, and why.
     public enum EvaluationError: Error, Hashable, Sendable, CustomStringConvertible {
-        case missingContext
-        case nullContext
-        case unsupportedQueryLanguage(ExpressionType.Kind)
-        case invalidRegularExpression(String)
-        case invalidSelector(String)
+        /// The document holds something that does not parse or is incomplete: a runtime expression, condition,
+        /// regular expression or selector, or a typed criterion without a `context`. The message says what.
+        case malformed(String)
+        /// The runtime value an expression reads is absent: no response yet, an input that was not given, a JSON
+        /// Pointer that selects nothing. A JSON `null` is a value, not missing data.
+        case missingData(RuntimeExpression)
+        /// A query language that neither the built-in engine nor the given ``QueryEvaluator`` handles, such as XPath.
+        case unsupported(ExpressionType.Kind)
 
         public var description: String {
             switch self {
-            case .missingContext: "The criterion requires a context."
-            case .nullContext: "The context evaluated to null."
-            case .unsupportedQueryLanguage(let kind):
-                "'\(kind.rawValue)' expressions need a QueryEvaluator that supports them."
-            case .invalidRegularExpression(let message): "Invalid regular expression: \(message)"
-            case .invalidSelector(let message): "Invalid selector: \(message)"
+            case .malformed(let message): message
+            case .missingData(let expression): "'\(expression.rawValue)' has no value in this context."
+            case .unsupported(let kind): "'\(kind.rawValue)' expressions need a QueryEvaluator that supports them."
             }
         }
     }
@@ -66,25 +75,58 @@ extension Arazzo.QueryEvaluator {
         _ target: String, kind: Arazzo.ExpressionType.Kind, version: Arazzo.ExpressionType.Version,
         in document: JSONValue
     ) throws -> [NormalizedPath] {
-        throw Arazzo.EvaluationError.unsupportedQueryLanguage(kind)
+        throw Arazzo.EvaluationError.unsupported(kind)
+    }
+}
+
+extension Arazzo.RuntimeExpressionResolver {
+    /// The value of `expression`, or the reason it has none.
+    func value(of expression: Arazzo.RuntimeExpression) throws(Arazzo.EvaluationError) -> JSONValue {
+        if let error = expression.parseError { throw .malformed(error.description) }
+        guard let value = resolve(expression) else { throw .missingData(expression) }
+        return value
+    }
+
+    /// `template` with every embedded expression replaced by its value.
+    func render(_ template: String) throws(Arazzo.EvaluationError) -> String {
+        let template = Arazzo.ExpressionTemplate(template)
+        if let invalid = template.invalidExpressions.first { throw .malformed(invalid.error.description) }
+        return try template.render { (expression) throws(Arazzo.EvaluationError) in try value(of: expression) }
     }
 }
 
 extension Arazzo {
     /// The query languages ArazzoKit evaluates itself: JSONPath and JSON Pointer.
-    public enum BuiltInQueries {
+    enum BuiltInQueries {
         /// The JSONPath dialect used for an Expression Type version: `rfc9535` (the default) uses
         /// RFC 9535; `draft-goessner-dispatch-jsonpath-00` uses the Goessner-derived Jayway dialect.
-        public static func dialect(for version: ExpressionType.Version) -> JSONPath.Dialect {
+        static func dialect(for version: ExpressionType.Version) -> JSONPath.Dialect {
             version == .draftGoessnerDispatchJSONPath00 ? .jayway : .rfc9535
         }
 
         /// Compiles a JSONPath expression for an Expression Type version.
-        public static func jsonPath(_ expression: String, version: ExpressionType.Version) throws -> JSONPath {
+        static func jsonPath(_ expression: String, version: ExpressionType.Version) throws(EvaluationError) -> JSONPath
+        {
             do {
                 return try JSONPath(expression, dialect: dialect(for: version))
             } catch {
-                throw EvaluationError.invalidSelector("\(error)")
+                throw .malformed("Invalid JSONPath '\(expression)': \(error)")
+            }
+        }
+
+        static func jsonPointer(_ pointer: String) throws(EvaluationError) -> JSONPointer {
+            do {
+                return try JSONPointer(pointer)
+            } catch {
+                throw .malformed("Invalid JSON Pointer '\(pointer)': \(error)")
+            }
+        }
+
+        static func values(of path: JSONPath, in value: JSONValue) throws(EvaluationError) -> [JSONValue] {
+            do {
+                return try path.values(in: structured(value))
+            } catch {
+                throw .malformed("\(error)")
             }
         }
 
@@ -99,41 +141,52 @@ extension Arazzo {
 
         static func evaluateCondition(
             _ condition: String, kind: ExpressionType.Kind, version: ExpressionType.Version, context: JSONValue
-        ) throws -> Bool {
-            guard kind == .jsonPath else { throw EvaluationError.unsupportedQueryLanguage(kind) }
-            return try !jsonPath(condition, version: version).values(in: structured(context)).isEmpty
+        ) throws(EvaluationError) -> Bool {
+            guard kind == .jsonPath else { throw .unsupported(kind) }
+            return try !values(of: jsonPath(condition, version: version), in: context).isEmpty
         }
 
         static func select(
             _ selector: String, kind: ExpressionType.Kind, version: ExpressionType.Version, context: JSONValue
-        ) throws -> JSONValue? {
+        ) throws(EvaluationError) -> JSONValue? {
             switch kind {
             case .jsonPointer:
-                do {
-                    return try JSONPointer(selector).resolve(in: structured(context))
-                } catch {
-                    throw EvaluationError.invalidSelector("\(error)")
-                }
+                return try jsonPointer(selector).resolve(in: structured(context))
             case .jsonPath:
-                let values = try jsonPath(selector, version: version).values(in: structured(context))
+                let values = try values(of: jsonPath(selector, version: version), in: context)
                 switch values.count {
                 case 0: return nil
                 case 1: return values[0]
                 default: return .array(values)
                 }
             case .xPath:
-                throw EvaluationError.unsupportedQueryLanguage(kind)
+                throw .unsupported(kind)
             }
         }
 
         static func locate(
             _ target: String, kind: ExpressionType.Kind, version: ExpressionType.Version, in document: JSONValue
-        ) throws -> [NormalizedPath] {
+        ) throws(EvaluationError) -> [NormalizedPath] {
             switch kind {
             case .jsonPath:
-                return try jsonPath(target, version: version).paths(in: document)
+                do {
+                    return try jsonPath(target, version: version).paths(in: document)
+                } catch {
+                    throw .malformed("\(error)")
+                }
             case .jsonPointer, .xPath:
-                throw EvaluationError.unsupportedQueryLanguage(kind)
+                throw .unsupported(kind)
+            }
+        }
+
+        /// Runs `body`, a call into a caller's ``QueryEvaluator``, reporting its errors as ``EvaluationError``.
+        static func custom<T>(_ body: () throws -> T) throws(EvaluationError) -> T {
+            do {
+                return try body()
+            } catch let error as EvaluationError {
+                throw error
+            } catch {
+                throw .malformed("\(error)")
             }
         }
     }
@@ -142,29 +195,38 @@ extension Arazzo {
 // MARK: - Criterion evaluation
 
 extension Arazzo.Criterion {
-    /// Evaluates the criterion. Errors are thrown so callers can report them; per the specification
-    /// an evaluation error means the criterion *fails* – use ``isSatisfied(in:queryEvaluator:)`` for that.
+    /// Evaluates the criterion.
+    ///
+    /// Returns whether it passes when it can be evaluated. Per the specification an evaluation error means the
+    /// criterion *fails*: use ``isSatisfied(in:queryEvaluator:)`` for that, and this method to tell why.
+    ///
+    /// - Throws: ``Arazzo/EvaluationError`` only (typed throws, SE-0413): `.malformed` for a condition, regex or
+    ///   path that does not parse or a typed criterion without a `context`, `.missingData` for an absent runtime
+    ///   value, `.unsupported` for a query language nothing here evaluates (XPath without a ``Arazzo/QueryEvaluator``).
+    ///   A `context` that is JSON `null` makes a `regex`, `jsonpath` or `xpath` criterion `false`.
     public func evaluate(
         in resolver: some Arazzo.RuntimeExpressionResolver,
         queryEvaluator: (any Arazzo.QueryEvaluator)? = nil
-    ) throws -> Bool {
-        let render: (String) throws -> String = { text in
-            try Arazzo.ExpressionTemplate(text).render { try resolver.resolve($0) }
-        }
+    ) throws(Arazzo.EvaluationError) -> Bool {
         switch effectiveType {
         case .simple:
-            return try Arazzo.Condition(condition).evaluate(in: resolver)
-        case .regex:
-            guard let context else { throw Arazzo.EvaluationError.missingContext }
-            guard let value = try resolver.resolve(context), !value.isNull else { return false }
-            let pattern = try render(condition)
-            let regex: Regex<AnyRegexOutput>
+            let parsed: Arazzo.Condition
             do {
-                regex = try Regex(pattern)
+                parsed = try Arazzo.Condition(condition)
             } catch {
-                throw Arazzo.EvaluationError.invalidRegularExpression("\(error)")
+                throw .malformed(error.description)
             }
-            return try regex.firstMatch(in: value.embeddedStringValue) != nil
+            return try parsed.evaluate(in: resolver)
+        case .regex:
+            guard let context else { throw .malformed("A regex criterion needs a context.") }
+            let value = try resolver.value(of: context)
+            guard !value.isNull else { return false }
+            let pattern = try resolver.render(condition)
+            do {
+                return try Regex(pattern).firstMatch(in: value.embeddedStringValue) != nil
+            } catch {
+                throw .malformed("Invalid regular expression '\(pattern)': \(error)")
+            }
         case .jsonPath, .xPath, .expressionType:
             let (kind, version): (Arazzo.ExpressionType.Kind, Arazzo.ExpressionType.Version) =
                 switch effectiveType {
@@ -173,17 +235,20 @@ extension Arazzo.Criterion {
                 case .expressionType(let type): (type.kind, type.version)
                 default: (.jsonPath, .rfc9535)
                 }
-            guard let context else { throw Arazzo.EvaluationError.missingContext }
-            guard let value = try resolver.resolve(context), !value.isNull else { return false }
-            let rendered = try render(condition)
+            guard let context else { throw .malformed("A \(kind.rawValue) criterion needs a context.") }
+            let value = try resolver.value(of: context)
+            guard !value.isNull else { return false }
+            let rendered = try resolver.render(condition)
             if let queryEvaluator, queryEvaluator.supports(kind, version: version) {
-                return try queryEvaluator.evaluateCondition(rendered, kind: kind, version: version, context: value)
+                return try Arazzo.BuiltInQueries.custom {
+                    try queryEvaluator.evaluateCondition(rendered, kind: kind, version: version, context: value)
+                }
             }
             return try Arazzo.BuiltInQueries.evaluateCondition(rendered, kind: kind, version: version, context: value)
         }
     }
 
-    /// `true` when the criterion passes; any evaluation error counts as a failure.
+    /// `true` when the criterion passes; any evaluation error counts as a failure, as the specification says.
     public func isSatisfied(
         in resolver: some Arazzo.RuntimeExpressionResolver,
         queryEvaluator: (any Arazzo.QueryEvaluator)? = nil
@@ -206,28 +271,30 @@ extension Array where Element == Arazzo.Criterion {
 
 extension Arazzo.Selector {
     /// Applies the selector to its context. JSONPath and JSON Pointer are built in; XPath needs a
-    /// ``Arazzo/QueryEvaluator``. A JSONPath selecting several nodes yields an array of their values.
+    /// ``Arazzo/QueryEvaluator``. A JSONPath selecting several nodes yields an array of their values, and a selector
+    /// that selects nothing yields `nil`.
     ///
     /// Embedded `{$...}` expressions in a JSONPath or XPath selector are substituted before it is
     /// compiled, as in a criterion's condition: a string is inserted as its text, so quote it
     /// (`$[?@.lang == '{$inputs.lang}'].id`). A JSON Pointer is used as written.
+    ///
+    /// - Throws: ``Arazzo/EvaluationError`` only: `.missingData` when the context or an embedded expression has no
+    ///   value, `.malformed` for a selector that does not parse, `.unsupported` for XPath without an evaluator.
     public func evaluate(
         in resolver: some Arazzo.RuntimeExpressionResolver,
         queryEvaluator: (any Arazzo.QueryEvaluator)? = nil
-    ) throws -> JSONValue? {
-        guard let contextValue = try resolver.resolve(context) else { return nil }
+    ) throws(Arazzo.EvaluationError) -> JSONValue? {
+        let contextValue = try resolver.value(of: context)
         switch type.kind {
         case .jsonPointer:
-            do {
-                return try JSONPointer(selector).resolve(in: contextValue)
-            } catch {
-                throw Arazzo.EvaluationError.invalidSelector("\(error)")
-            }
+            return try Arazzo.BuiltInQueries.jsonPointer(selector).resolve(in: contextValue)
         case let kind:
             let version = type.effectiveVersion
-            let rendered = try Arazzo.ExpressionTemplate(selector).render { try resolver.resolve($0) }
+            let rendered = try resolver.render(selector)
             if let queryEvaluator, queryEvaluator.supports(kind, version: version) {
-                return try queryEvaluator.select(rendered, kind: kind, version: version, context: contextValue)
+                return try Arazzo.BuiltInQueries.custom {
+                    try queryEvaluator.select(rendered, kind: kind, version: version, context: contextValue)
+                }
             }
             return try Arazzo.BuiltInQueries.select(rendered, kind: kind, version: version, context: contextValue)
         }
@@ -237,13 +304,16 @@ extension Arazzo.Selector {
 extension Arazzo.Value {
     /// Computes the concrete value: expressions are resolved, selectors applied, and literal
     /// strings have their embedded `{$...}` expressions substituted. Nested literals are walked.
+    /// A selector that selects nothing gives `null`.
+    ///
+    /// - Throws: ``Arazzo/EvaluationError`` only, `.missingData` when an expression has no value.
     public func evaluate(
         in resolver: some Arazzo.RuntimeExpressionResolver,
         queryEvaluator: (any Arazzo.QueryEvaluator)? = nil
-    ) throws -> JSONValue {
+    ) throws(Arazzo.EvaluationError) -> JSONValue {
         switch self {
         case .expression(let expression):
-            return try resolver.resolve(expression) ?? .null
+            return try resolver.value(of: expression)
         case .selector(let selector):
             return try selector.evaluate(in: resolver, queryEvaluator: queryEvaluator) ?? .null
         case .literal(let json):
@@ -255,26 +325,30 @@ extension Arazzo.Value {
         _ json: JSONValue,
         in resolver: some Arazzo.RuntimeExpressionResolver,
         queryEvaluator: (any Arazzo.QueryEvaluator)?
-    ) throws -> JSONValue {
+    ) throws(Arazzo.EvaluationError) -> JSONValue {
         switch json {
         case .string(let string):
             let template = Arazzo.ExpressionTemplate(string)
             guard template.hasExpressions else { return json }
             // A string that is exactly one embedded expression keeps the value's type.
             if template.segments.count == 1, case .expression(let e) = template.segments[0] {
-                return try resolver.resolve(e) ?? .null
+                return try resolver.value(of: e)
             }
-            return .string(try template.render { try resolver.resolve($0) })
+            return .string(try resolver.render(string))
         case .array(let values):
-            return .array(
-                try values.map {
-                    try Arazzo.Value(interpreting: $0).evaluate(in: resolver, queryEvaluator: queryEvaluator)
-                })
+            var result: [JSONValue] = []
+            for value in values {
+                result.append(
+                    try Arazzo.Value(interpreting: value).evaluate(in: resolver, queryEvaluator: queryEvaluator))
+            }
+            return .array(result)
         case .object(let object):
-            return .object(
-                try object.mapValues {
-                    try Arazzo.Value(interpreting: $0).evaluate(in: resolver, queryEvaluator: queryEvaluator)
-                })
+            var result = object
+            for (key, value) in object {
+                result[key] = try Arazzo.Value(interpreting: value).evaluate(
+                    in: resolver, queryEvaluator: queryEvaluator)
+            }
+            return .object(result)
         default:
             return json
         }
@@ -282,12 +356,15 @@ extension Arazzo.Value {
 }
 
 extension Arazzo.OutputValue {
+    /// The output's value: its expression resolved, or its selector applied (`null` when it selects nothing).
+    ///
+    /// - Throws: ``Arazzo/EvaluationError`` only, `.missingData` when the expression or context has no value.
     public func evaluate(
         in resolver: some Arazzo.RuntimeExpressionResolver,
         queryEvaluator: (any Arazzo.QueryEvaluator)? = nil
-    ) throws -> JSONValue {
+    ) throws(Arazzo.EvaluationError) -> JSONValue {
         switch self {
-        case .expression(let e): try resolver.resolve(e) ?? .null
+        case .expression(let e): try resolver.value(of: e)
         case .selector(let s): try s.evaluate(in: resolver, queryEvaluator: queryEvaluator) ?? .null
         }
     }
@@ -379,9 +456,10 @@ extension Arazzo {
             self.document = document
         }
 
-        public func resolve(_ expression: RuntimeExpression) throws -> JSONValue? {
+        /// The value of `expression` in this context, or `nil` when the context holds none.
+        public func resolve(_ expression: RuntimeExpression) -> JSONValue? {
             switch expression.kind {
-            case .invalid(let error): throw error
+            case .invalid: return nil
             case .url: return url.map(JSONValue.string)
             case .method: return method.map(JSONValue.string)
             case .statusCode: return statusCode.map(JSONValue.integer)
@@ -424,9 +502,8 @@ extension Arazzo {
                     case .successActions: components.successActions[name]
                     case .failureActions: components.failureActions[name]
                     }
-                guard let encodable else { return nil }
-                let data = try JSONEncoder().encode(encodable)
-                return try JSONDecoder().decode(JSONValue.self, from: data)
+                guard let encodable, let data = try? JSONEncoder().encode(encodable) else { return nil }
+                return try? JSONDecoder().decode(JSONValue.self, from: data)
             }
         }
 
@@ -467,10 +544,13 @@ extension Arazzo.RequestBody {
     /// JSON Pointer and JSONPath replacement targets are built in (a JSONPath target replaces every
     /// node it selects); XPath targets need a ``Arazzo/QueryEvaluator`` implementing `locate`.
     /// A JSON payload written as a string template is parsed before replacements are applied.
+    ///
+    /// - Throws: ``Arazzo/EvaluationError`` only: `.missingData` when an expression has no value, `.malformed` for
+    ///   a target that does not parse or cannot be set, `.unsupported` for an XPath target without an evaluator.
     public func resolvedPayload(
         in resolver: some Arazzo.RuntimeExpressionResolver,
         queryEvaluator: (any Arazzo.QueryEvaluator)? = nil
-    ) throws -> JSONValue? {
+    ) throws(Arazzo.EvaluationError) -> JSONValue? {
         guard let payload else { return nil }
         var document = try Arazzo.Value.evaluateLiteral(payload, in: resolver, queryEvaluator: queryEvaluator)
         guard !replacements.isEmpty else { return document }
@@ -481,26 +561,28 @@ extension Arazzo.RequestBody {
             let value = try replacement.value.evaluate(in: resolver, queryEvaluator: queryEvaluator)
             let kind = replacement.effectiveTargetKind(in: self)
             let version = replacement.targetSelectorType?.effectiveVersion ?? kind.defaultVersion
+            let locations: [NormalizedPath]
             if let queryEvaluator, queryEvaluator.supports(kind, version: version), kind != .jsonPointer {
-                for location in try queryEvaluator.locate(
-                    replacement.target, kind: kind, version: version, in: document)
-                {
-                    try document.set(value, at: location)
+                locations = try Arazzo.BuiltInQueries.custom {
+                    try queryEvaluator.locate(replacement.target, kind: kind, version: version, in: document)
+                }
+            } else if kind == .jsonPointer {
+                let pointer = try Arazzo.BuiltInQueries.jsonPointer(replacement.target)
+                do {
+                    try document.set(value, at: pointer)
+                } catch {
+                    throw .malformed("Cannot replace '\(replacement.target)': \(error)")
                 }
                 continue
-            }
-            switch kind {
-            case .jsonPointer:
-                do {
-                    try document.set(value, at: JSONPointer(replacement.target))
-                } catch {
-                    throw Arazzo.EvaluationError.invalidSelector("\(error)")
-                }
-            case .jsonPath, .xPath:
-                for location in try Arazzo.BuiltInQueries.locate(
+            } else {
+                locations = try Arazzo.BuiltInQueries.locate(
                     replacement.target, kind: kind, version: version, in: document)
-                {
+            }
+            for location in locations {
+                do {
                     try document.set(value, at: location)
+                } catch {
+                    throw .malformed("Cannot replace '\(replacement.target)': \(error)")
                 }
             }
         }
