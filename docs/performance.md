@@ -30,7 +30,7 @@ benchmarks compare it with the existing JSON APIs on the same description. The a
 and Codable models, so the comparison measures the complete bridge, not direct model serialization.
 
 ```sh
-SWIFT_SERIALIZATION=1 swift package --package-path Benchmarks benchmark --filter 'JSON.*large'
+SWIFT_SERIALIZATION=1 swift package --package-path Benchmarks benchmark --filter '.*JSON.*large'
 ```
 
 On 2026-12-30, two runs on an 18-core Apple silicon Mac (48 GB, macOS 27.3, Swift 6.4, swift-serialization 0.1.0)
@@ -58,7 +58,7 @@ SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift package --package-pa
 SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift package --package-path Benchmarks resolve swift-serialization --version 0.1.0
 SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift test --package-path Benchmarks --filter UpstreamIntegrationTests
 SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift package --package-path Benchmarks show-dependencies
-SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift package --package-path Benchmarks benchmark --filter 'Serialization.*large' --filter '^(Decode|Encode) (JSON|YAML), large$' --filter 'workflow IDs'
+SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift package --package-path Benchmarks benchmark --filter '.*Serialization.*large' --filter '(Decode|Encode) (JSON|YAML), large' --filter '.*workflow IDs.*'
 ```
 
 Check `show-dependencies` reports the `Serialization` trait on **both** dependencies and inspect
