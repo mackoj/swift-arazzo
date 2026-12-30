@@ -87,8 +87,13 @@ for frames in reader.samples where !frames.isEmpty {
 func report(_ title: String, _ counts: [String: Int], of total: Int) {
     print(title)
     for (name, samples) in counts.sorted(by: { $0.value > $1.value }).prefix(count) {
-        // `String(format:)` takes C variadic arguments (SE-0458 flags them). Safe: one `%f` and one `Double`.
-        print(unsafe String(format: "%5.1f%%  ", 100 * Double(samples) / Double(max(total, 1))) + name)
+        #if canImport(Darwin)
+        // Darwin's C variadic call is safe here: one `%f` and one `Double`.
+        let percent = unsafe String(format: "%5.1f%%  ", 100 * Double(samples) / Double(max(total, 1)))
+        #else
+        let percent = String(format: "%5.1f%%  ", 100 * Double(samples) / Double(max(total, 1)))
+        #endif
+        print(percent + name)
     }
 }
 print("\(total) samples")
