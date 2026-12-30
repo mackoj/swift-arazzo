@@ -44,8 +44,13 @@ let before = Dictionary(
 /// `%f` formats below, and each call passes exactly the `Double`s its format reads.
 func cell(_ old: Double?, _ new: Double?, _ format: String) -> String {
     guard let new else { return "" }
+    #if canImport(Darwin)
     guard let old else { return unsafe String(format: format, new) }
     return unsafe String(format: "\(format) → \(format) (%.2fx)", old, new, new / old)
+    #else
+    guard let old else { return String(format: format, new) }
+    return String(format: "\(format) → \(format) (%.2fx)", old, new, new / old)
+    #endif
 }
 print("| Benchmark | Wall clock p50 (µs) | Mallocs p50 |")
 print("|---|---|---|")
