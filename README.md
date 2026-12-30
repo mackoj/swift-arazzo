@@ -38,6 +38,7 @@ cannot express.
   helper functions, producing a plain `Arazzo.Document`.
 - Optional **YAML** support (`ArazzoKitYAML`, built on [swift-yaml](https://github.com/mackoj/swift-yaml), pure Swift) that
   preserves key order, behind the `YAML` package trait (enabled by default).
+- An opt-in **Swift Serialization** JSON adapter (`ArazzoKitSerialization`) for Arazzo descriptions.
 
 ## Installation
 
@@ -72,6 +73,37 @@ JSON remains available through `ArazzoKit`:
 | `ArazzoKit`     | [swift-jsonpath](https://github.com/mackoj/swift-jsonpath), FoundationEssentials | Models, expressions, evaluation, validation |
 | `ArazzoKitYAML` | `ArazzoKit`, swift-yaml (`YAML` trait) | YAML decoding/encoding                   |
 | `ArazzoKitBuilder` | `ArazzoKit`                     | Result-builder DSL for writing documents |
+| `ArazzoKitSerialization` | `ArazzoKit`, swift-serialization (`Serialization` trait) | JSON adapter for Swift Serialization |
+
+### Swift Serialization (opt-in)
+
+The experimental adapter uses official [swift-serialization 0.1.0](https://github.com/swiftlang/swift-serialization)
+and is off by default. It requires Swift 6.4 and, on Apple platforms, deployment target 27. Set
+`SWIFT_SERIALIZATION=1` **for every SwiftPM resolve, build and test**, and enable the trait in the consuming package:
+
+```swift
+.package(url: "https://github.com/mackoj/swift-arazzo.git", from: "1.0.0", traits: ["YAML", "Serialization"]),
+// In the target dependencies:
+.product(name: "ArazzoKitSerialization", package: "swift-arazzo"),
+```
+
+Omit `YAML` to opt out of YAML as well. Without the environment variable the dependency is not declared and the
+existing platform floors remain 26; the variable is needed because a package manifest cannot inspect selected traits.
+For this repository's tests run `SWIFT_SERIALIZATION=1 swift test --traits YAML,Serialization`.
+
+```swift
+import ArazzoKitSerialization
+
+let bytes = try ArazzoSerialization.encode(document)
+let decoded = try ArazzoSerialization.decode(bytes, options: .init(strict: true))
+```
+
+`ArazzoSerialization.Document` wraps an existing `Arazzo.Document` and conforms to swift-serialization's
+`JSONSerializable` and `JSONDeserializable`, so it can also be used with `JSONSerializer` and `JSONDeserializer`.
+It uses the existing Codable models and an intermediate ordered JSON tree, not direct model conformances. The wrapper
+decodes leniently; use `decode(_:options:)` for strict mode. It handles JSON only; YAML still uses `ArazzoKitYAML`.
+Errors from the adapter are `SerializationError` or `DeserializationError`. Existing Codable APIs are unchanged.
+Non-finite numbers are rejected on encoding rather than written as JSON `null`.
 
 ## Usage
 
@@ -572,6 +604,9 @@ encode and validate the published examples and large generated descriptions, and
 expressions, conditions and criteria, with and without reusing the parsed form, measuring wall clock, CPU,
 allocations, retains and peak memory. Baselines for macOS and Linux are in `Benchmarks/Baselines/`
 ([docs/performance.md](docs/performance.md) says how to record them):
+
+The opt-in Swift Serialization bridge has [separate JSON comparisons](docs/performance.md); it is an interoperability
+adapter, not a claimed performance improvement.
 
 ```sh
 swift package --package-path Benchmarks benchmark

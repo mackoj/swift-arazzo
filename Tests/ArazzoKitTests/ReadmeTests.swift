@@ -3,10 +3,23 @@ import ArazzoKitBuilder
 import ArazzoKitYAML
 import Foundation
 import Testing
+#if Serialization
+import ArazzoKitSerialization
+#endif
 
 /// Keeps the README snippets compiling and truthful.
 @Suite("README examples")
 struct ReadmeTests {
+    #if Serialization
+    @Test func swiftSerialization() throws {
+        let document = Arazzo.Document(
+            info: .init(title: "Example", version: "1"), sourceDescriptions: [], workflows: [])
+        let bytes = try ArazzoSerialization.encode(document)
+        let decoded = try ArazzoSerialization.decode(bytes, options: .init(strict: true))
+        #expect(decoded == document)
+    }
+    #endif
+
     /// The landing page repeats README snippets in its code tour and install section (`data-readme` blocks); every
     /// line of them must be a README line, so this suite's checks of the README cover the page too.
     @Test func sitePagesQuoteTheReadme() throws {

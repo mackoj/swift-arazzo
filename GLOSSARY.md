@@ -28,6 +28,10 @@ _Avoid_: custom field, metadata
 The result-builder DSL that writes a Document in Swift (`Arazzo.Document { ... }`). It produces a plain `Arazzo.Document` and checks nothing; `validate()` reports problems as for a decoded Document. Its `Workflow`, `Step`, `Parameter` and other types are top-level, not under `Arazzo`; `Arazzo.Workflow`, `Arazzo.Step` and `Arazzo.Components` take the same bodies under names that cannot clash.
 _Avoid_: DSL document, builder document (the result is just a Document)
 
+**Serialization adapter** (`ArazzoSerialization.Document`):
+A JSON-format Swift Serialization wrapper around a Document. It bridges through the existing Codable models and
+order-preserving JSON values, rather than making the models natively serializable.
+
 **Typed reference** (`Input.expression`, `Step.output(_:)`, `Workflow.output(_:)`):
 A runtime expression written from a builder value instead of a string, so a rename reaches every reference. It does not check that the output exists; validation does.
 _Avoid_: handle (in documentation), typed expression

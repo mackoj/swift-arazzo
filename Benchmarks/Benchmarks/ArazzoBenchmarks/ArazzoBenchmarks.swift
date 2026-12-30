@@ -1,5 +1,8 @@
 import ArazzoKit
 import ArazzoKitYAML
+#if ARAZZO_SERIALIZATION
+import ArazzoKitSerialization
+#endif
 import Benchmark
 import Foundation
 import JSONPath
@@ -78,9 +81,7 @@ func evaluationContext() -> Arazzo.EvaluationContext {
 }
 
 let benchmarks: @Sendable () -> Void = {
-    // package-benchmark declares `defaultConfiguration` `nonisolated(unsafe)` (SE-0458 flags the store). Safe: the
-    // harness calls this closure once, before it registers or runs any benchmark, so nothing reads it concurrently.
-    unsafe Benchmark.defaultConfiguration = .init(
+    Benchmark.defaultConfiguration = .init(
         metrics: [.wallClock, .cpuTotal, .mallocCountTotal, .peakMemoryResident, .retainCount],
         // Exact counts and microseconds, so a change of a few percent shows up in a comparison.
         timeUnits: .microseconds,
@@ -114,6 +115,17 @@ let benchmarks: @Sendable () -> Void = {
     Benchmark("Encode JSON, large") { benchmark in
         blackHole(try large.jsonData(prettyPrinted: false))
     }
+
+    #if ARAZZO_SERIALIZATION
+    let largeBytes = Array(largeJSON)
+    Benchmark("Decode JSON with Swift Serialization bridge, large") { benchmark in
+        blackHole(try ArazzoSerialization.decode(largeBytes))
+    }
+
+    Benchmark("Encode JSON with Swift Serialization bridge, large") { benchmark in
+        blackHole(try ArazzoSerialization.encode(large))
+    }
+    #endif
 
     Benchmark("Encode YAML, large") { benchmark in
         blackHole(try large.yamlString())
@@ -185,7 +197,7 @@ let benchmarks: @Sendable () -> Void = {
     Benchmark("Resolve runtime expressions", configuration: .init(timeUnits: .nanoseconds, scalingFactor: .kilo)) {
         benchmark in
         for _ in benchmark.scaledIterations {
-            for expression in parsedExpressions { blackHole(try? context.resolve(expression)) }
+            for expression in parsedExpressions { blackHole(context.resolve(expression)) }
         }
     }
 
