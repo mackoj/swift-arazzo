@@ -49,22 +49,25 @@ speedup. Allocation counts were identical across the two runs. Input bytes were 
 The separate benchmark package can also exercise the unreleased `JSONPathSerialization` and `YAMLSerialization`
 products from [swift-jsonpath#22](https://github.com/mackoj/swift-jsonpath/pull/22) and
 [swift-yaml#14](https://github.com/mackoj/swift-yaml/pull/14). This is an experiment, not a dependency of any released
-Arazzo product. It requires Swift 6.4 and Apple deployment target 27. Start with clean checkouts and verify their
-commits against the PR heads before using them:
+Arazzo product. It requires Swift 6.4 and Apple deployment target 27. From a clean Arazzo checkout, fetch the exact
+revisions used for the measurements below (the PR branches may have moved since):
 
 ```sh
 mkdir -p .build/upstream
 git clone --branch feature/swift-serialization-trait https://github.com/mackoj/swift-jsonpath.git .build/upstream/swift-jsonpath
 git clone --branch feature/swift-serialization-trait https://github.com/mackoj/swift-yaml.git .build/upstream/swift-yaml
+git -C .build/upstream/swift-jsonpath fetch origin e740985f20bdd4cd7e81067c327dcd2b0a266c4d
+git -C .build/upstream/swift-yaml fetch origin 3662279c0fc6a07eb308fd814ae9a08ee9821b60
+git -C .build/upstream/swift-jsonpath checkout --detach e740985f20bdd4cd7e81067c327dcd2b0a266c4d
+git -C .build/upstream/swift-yaml checkout --detach 3662279c0fc6a07eb308fd814ae9a08ee9821b60
 git -C .build/upstream/swift-jsonpath rev-parse HEAD
 git -C .build/upstream/swift-yaml rev-parse HEAD
-gh api repos/mackoj/swift-jsonpath/pulls/22 --jq .head.sha
-gh api repos/mackoj/swift-yaml/pulls/14 --jq .head.sha
 
 SWIFT_SERIALIZATION=1 swift package --package-path Benchmarks resolve
 SWIFT_SERIALIZATION=1 swift package --package-path Benchmarks edit swift-jsonpath --path "$PWD/.build/upstream/swift-jsonpath"
 SWIFT_SERIALIZATION=1 swift package --package-path Benchmarks edit swift-yaml --path "$PWD/.build/upstream/swift-yaml"
 
+SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift package --package-path Benchmarks resolve swift-serialization --version 0.1.0
 SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift test --package-path Benchmarks --filter UpstreamIntegrationTests
 SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift package --package-path Benchmarks show-dependencies
 SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift package --package-path Benchmarks benchmark --filter 'Serialization.*large' --filter '^(Decode|Encode) (JSON|YAML), large$' --filter 'workflow IDs'
