@@ -77,7 +77,8 @@ JSON remains available through `ArazzoKit`:
 
 ### Swift Serialization (opt-in)
 
-The experimental adapter uses official [swift-serialization 0.1.0](https://github.com/swiftlang/swift-serialization)
+The experimental adapter uses official [swift-serialization 0.1.x](https://github.com/swiftlang/swift-serialization)
+(0.1.0 or later within that minor release)
 and is off by default. It requires Swift 6.4 and, on Apple platforms, deployment target 27. Set
 `SWIFT_SERIALIZATION=1` **for every SwiftPM resolve, build and test**, and enable the trait in the consuming package:
 

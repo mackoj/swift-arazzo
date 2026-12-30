@@ -61,7 +61,12 @@ jobs:
       - name: Consumer package
         run: swift test --package-path Consumer
       - name: Swift Serialization trait
-        run: SWIFT_SERIALIZATION=1 swift test --traits YAML,Serialization
+        env:
+          SWIFT_SERIALIZATION: "1"
+        run: |
+          swift test --traits YAML,Serialization
+          swift package --traits YAML,Serialization resolve swift-serialization --version 0.1.0
+          swift test --traits YAML,Serialization
       - name: Swift Serialization consumer
         run: SWIFT_SERIALIZATION=1 swift test --package-path Consumer
 

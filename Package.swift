@@ -36,7 +36,8 @@ let package = Package(
         .package(url: "https://github.com/mackoj/swift-yaml.git", from: "1.0.0"),
     ]
         + (serialization
-            ? [.package(url: "https://github.com/swiftlang/swift-serialization.git", exact: "0.1.0")] : []),
+            ? [.package(url: "https://github.com/swiftlang/swift-serialization.git", .upToNextMinor(from: "0.1.0"))]
+            : []),
     targets: [
         .target(
             name: "ArazzoKit",
