@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationXML)
+import FoundationXML
+#endif
 
 // Usage: swift run --package-path Benchmarks hotspots profile.xml [count]
 // profile.xml is `xcrun xctrace export --xpath '…/table[@schema="time-profile"]'` (scripts/profile.sh writes it).
@@ -57,7 +60,11 @@ let count = arguments.count > 2 ? Int(arguments[2]) ?? 20 : 20
 let reader = ProfileReader()
 // `XMLParser.delegate` is `unowned(unsafe)` on Darwin (SE-0458 flags the store). Safe: `reader` is a top-level
 // constant, so it outlives `parser.parse()`, the only use of the delegate.
+#if canImport(Darwin)
 unsafe parser.delegate = reader
+#else
+parser.delegate = reader
+#endif
 guard parser.parse() else {
     print("could not read \(arguments[1]): \(parser.parserError.map { "\($0)" } ?? "unknown error")")
     exit(1)
