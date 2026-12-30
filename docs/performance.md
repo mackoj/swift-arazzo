@@ -44,6 +44,60 @@ produced the following p50 ranges and malloc counts for the ~500 KB description:
 The shared machine was not idle, and the time ranges varied substantially; these measurements are not evidence of a
 speedup. Allocation counts were identical across the two runs. Input bytes were prepared before timing.
 
+### Upstream Serialization experiments
+
+The separate benchmark package can also exercise the unreleased `JSONPathSerialization` and `YAMLSerialization`
+products from [swift-jsonpath#22](https://github.com/mackoj/swift-jsonpath/pull/22) and
+[swift-yaml#14](https://github.com/mackoj/swift-yaml/pull/14). This is an experiment, not a dependency of any released
+Arazzo product. It requires Swift 6.4 and Apple deployment target 27. Start with clean checkouts and verify their
+commits against the PR heads before using them:
+
+```sh
+mkdir -p .build/upstream
+git clone --branch feature/swift-serialization-trait https://github.com/mackoj/swift-jsonpath.git .build/upstream/swift-jsonpath
+git clone --branch feature/swift-serialization-trait https://github.com/mackoj/swift-yaml.git .build/upstream/swift-yaml
+git -C .build/upstream/swift-jsonpath rev-parse HEAD
+git -C .build/upstream/swift-yaml rev-parse HEAD
+gh api repos/mackoj/swift-jsonpath/pulls/22 --jq .head.sha
+gh api repos/mackoj/swift-yaml/pulls/14 --jq .head.sha
+
+SWIFT_SERIALIZATION=1 swift package --package-path Benchmarks resolve
+SWIFT_SERIALIZATION=1 swift package --package-path Benchmarks edit swift-jsonpath --path "$PWD/.build/upstream/swift-jsonpath"
+SWIFT_SERIALIZATION=1 swift package --package-path Benchmarks edit swift-yaml --path "$PWD/.build/upstream/swift-yaml"
+
+SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift test --package-path Benchmarks --filter UpstreamIntegrationTests
+SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift package --package-path Benchmarks show-dependencies
+SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift package --package-path Benchmarks benchmark --filter 'Serialization.*large' --filter '^(Decode|Encode) (JSON|YAML), large$' --filter 'workflow IDs'
+
+# Restore the benchmark package's released dependencies afterwards.
+env -u SWIFT_SERIALIZATION -u ARAZZO_UPSTREAM_SERIALIZATION swift package --package-path Benchmarks unedit swift-jsonpath
+env -u SWIFT_SERIALIZATION -u ARAZZO_UPSTREAM_SERIALIZATION swift package --package-path Benchmarks unedit swift-yaml
+```
+
+Check `show-dependencies` reports the `Serialization` trait on **both** edited dependencies. The JSON and YAML
+pipelines read or write `JSONValue` through the upstream protocols, then bridge to the existing Arazzo Codable model.
+The workflow ID benchmarks use `CommonJSONValueDecoder` and `CommonJSONValueEncoder` on JSONPath query results;
+selection and input preparation are outside the timed region. The integration tests and benchmark preconditions check
+the results. These are not direct swift-serialization conformances on Arazzo models; they are JSON-shaped values, so
+YAML-specific tags and arbitrary precision outside `JSONValue`'s range are not preserved.
+
+On 2026-12-30, two macOS 27.3 runs with Swift 6.4 on an 18-core Apple silicon Mac (48 GB), swift-serialization 0.1.0,
+JSONPath `e740985f20bdd4cd7e81067c327dcd2b0a266c4d` and YAML
+`3662279c0fc6a07eb308fd814ae9a08ee9821b60` gave these p50 ranges and malloc counts:
+
+| Operation | Existing API: p50 / mallocs | Upstream pipeline: p50 / mallocs |
+|---|---:|---:|
+| Decode large JSON | 10.30–10.39 ms / 89,413 | 11.40–11.62 ms / 105,531 |
+| Encode large JSON | 3.77–3.78 ms / 25,968 | 3.77–3.87 ms / 25,975 |
+| Decode large YAML | 30.20–31.02 ms / 221,110 | 28.53–29.33 ms / 181,436 |
+| Encode large YAML | 13.65–13.83 ms / 50,079 | 14.61–14.83 ms / 83,832 |
+| Decode selected workflow IDs | 10 µs / 109 | 1–2 µs / 1 |
+| Encode selected workflow IDs | 13–14 µs / 115 | 7–8 µs / 103 |
+
+Both sides use the edited PR checkouts. The workflow-ID measurements compare decoding an existing JSON array with
+decoding the equivalent array of selected values; their structures and outputs match, but the APIs differ. Results
+are specific to these revisions and workload, not promises about the released packages.
+
 ## Baselines
 
 `Benchmarks/Baselines/macos.md` and `linux.md` hold the full output of one run on each platform, with the toolchain and

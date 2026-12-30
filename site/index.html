@@ -490,7 +490,7 @@ let order      = try workflow.executionOrder(components: document.components)   
         </tbody>
       </table>
     </div>
-    <p class="small">Benchmarks use <a href="https://github.com/ordo-one/package-benchmark">package-benchmark</a> and live in the repository: <code>swift package --package-path Benchmarks benchmark</code>. The opt-in Swift Serialization bridge is an interoperability adapter, not a claimed speedup; its <a href="https://github.com/mackoj/swift-arazzo/blob/main/docs/performance.md">JSON measurements</a> include the intermediate tree.</p>
+    <p class="small">Benchmarks use <a href="https://github.com/ordo-one/package-benchmark">package-benchmark</a> and live in the repository: <code>swift package --package-path Benchmarks benchmark</code>. The opt-in Swift Serialization bridge is an interoperability adapter, not a claimed speedup. <a href="https://github.com/mackoj/swift-arazzo/blob/main/docs/performance.md">Measurements</a> include intermediate trees and a separate experiment using the unreleased JSONPath and YAML serialization PRs.</p>
   </div>
 </section>
 

@@ -607,7 +607,9 @@ allocations, retains and peak memory. Baselines for macOS and Linux are in `Benc
 ([docs/performance.md](docs/performance.md) says how to record them):
 
 The opt-in Swift Serialization bridge has [separate JSON comparisons](docs/performance.md); it is an interoperability
-adapter, not a claimed performance improvement.
+adapter, not a claimed performance improvement. The benchmark package also has an
+[experimental comparison using the upstream JSONPath and YAML serialization PRs](docs/performance.md#upstream-serialization-experiments);
+these unreleased branches are never required by the library.
 
 ```sh
 swift package --package-path Benchmarks benchmark

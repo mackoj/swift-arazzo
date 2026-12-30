@@ -6,6 +6,9 @@ import ArazzoKitSerialization
 import Benchmark
 import Foundation
 import JSONPath
+#if ARAZZO_UPSTREAM_SERIALIZATION
+import UpstreamCodecs
+#endif
 
 /// The published examples the test suite decodes, read from `Tests/ArazzoKitTests/Fixtures` so there is one copy.
 enum Fixtures {
@@ -130,6 +133,45 @@ let benchmarks: @Sendable () -> Void = {
     Benchmark("Encode YAML, large") { benchmark in
         blackHole(try large.yamlString())
     }
+
+    #if ARAZZO_UPSTREAM_SERIALIZATION
+    let upstreamBytes = Array(largeJSON)
+    precondition(try! UpstreamCodecs.decodeJSON(upstreamBytes) == large)
+    precondition(try! UpstreamCodecs.decodeYAML(largeYAML) == large)
+    precondition(try! UpstreamCodecs.decodeJSON(UpstreamCodecs.encodeJSON(large)) == large)
+    precondition(try! UpstreamCodecs.decodeYAML(UpstreamCodecs.encodeYAML(large)) == large)
+    let documentValue = try! JSONValueEncoder().encode(large)
+    let selectedIDs = try! JSONPath("$.workflows[*].workflowId").values(in: documentValue)
+    let workflowIDs = try! UpstreamCodecs.decodeWorkflowIDs(selectedIDs)
+    precondition(workflowIDs == large.workflows.map(\.workflowId))
+    precondition(try! UpstreamCodecs.encodeWorkflowIDs(workflowIDs) == .array(selectedIDs))
+
+    Benchmark("Decode JSON via upstream Serialization, large") { _ in
+        blackHole(try UpstreamCodecs.decodeJSON(upstreamBytes))
+    }
+    Benchmark("Encode JSON via upstream Serialization, large") { _ in
+        blackHole(try UpstreamCodecs.encodeJSON(large))
+    }
+    Benchmark("Decode YAML via upstream Serialization, large") { _ in
+        blackHole(try UpstreamCodecs.decodeYAML(largeYAML))
+    }
+    Benchmark("Encode YAML via upstream Serialization, large") { _ in
+        blackHole(try UpstreamCodecs.encodeYAML(large))
+    }
+    let selectedIDsArray = JSONValue.array(selectedIDs)
+    Benchmark("Decode workflow IDs with JSONValueDecoder") { _ in
+        blackHole(try JSONValueDecoder().decode([String].self, from: selectedIDsArray))
+    }
+    Benchmark("Decode workflow IDs with CommonJSONValueDecoder") { _ in
+        blackHole(try UpstreamCodecs.decodeWorkflowIDs(selectedIDs))
+    }
+    Benchmark("Encode workflow IDs with JSONValueEncoder") { _ in
+        blackHole(try JSONValueEncoder().encode(workflowIDs))
+    }
+    Benchmark("Encode workflow IDs with CommonJSONValueEncoder") { _ in
+        blackHole(try UpstreamCodecs.encodeWorkflowIDs(workflowIDs))
+    }
+    #endif
 
     // MARK: Validation and resolution
 

@@ -5,6 +5,7 @@
 /Architecture/.swiftpm
 /Benchmarks/.build
 /Benchmarks/.swiftpm
+/Benchmarks/Packages
 /Benchmarks/.benchmarkBaselines
 /Packages
 xcuserdata/

@@ -2,6 +2,10 @@
 import PackageDescription
 
 let serialization = Context.environment["SWIFT_SERIALIZATION"] == "1"
+let upstream = Context.environment["ARAZZO_UPSTREAM_SERIALIZATION"] == "1"
+if upstream && !serialization {
+    fatalError("ARAZZO_UPSTREAM_SERIALIZATION=1 requires SWIFT_SERIALIZATION=1.")
+}
 
 // swift-arazzo's benchmarks, on ordo-one/package-benchmark (https://www.swift.org/blog/benchmarks/). A separate
 // package so the benchmark dependency stays out of ArazzoKit's dependency budget. Run from the repository root:
@@ -12,9 +16,17 @@ let package = Package(
     dependencies: [
         .package(name: "swift-arazzo", path: "..", traits: serialization ? ["YAML", "Serialization"] : ["YAML"]),
         // For the compiled-JSONPath benchmark, the floor a `jsonpath` criterion could reach.
-        .package(url: "https://github.com/mackoj/swift-jsonpath.git", from: "1.0.0"),
+        upstream
+            ? .package(
+                url: "https://github.com/mackoj/swift-jsonpath.git", from: "1.0.0", traits: ["Serialization"])
+            : .package(url: "https://github.com/mackoj/swift-jsonpath.git", from: "1.0.0"),
         .package(url: "https://github.com/ordo-one/package-benchmark.git", from: "1.47.1"),
-    ],
+    ]
+        + (upstream
+            ? [
+                .package(url: "https://github.com/mackoj/swift-yaml.git", from: "1.0.0", traits: ["Serialization"]),
+                .package(url: "https://github.com/swiftlang/swift-serialization.git", .upToNextMinor(from: "0.1.0")),
+            ] : []),
     targets: [
         .executableTarget(
             name: "ArazzoBenchmarks",
@@ -24,9 +36,10 @@ let package = Package(
                 .product(name: "ArazzoKitYAML", package: "swift-arazzo"),
                 .product(name: "ArazzoKitSerialization", package: "swift-arazzo"),
                 .product(name: "JSONPath", package: "swift-jsonpath"),
-            ],
+            ] + (upstream ? ["UpstreamCodecs"] : []),
             path: "Benchmarks/ArazzoBenchmarks",
-            swiftSettings: strictSettings + (serialization ? [.define("ARAZZO_SERIALIZATION")] : []),
+            swiftSettings: strictSettings + (serialization ? [.define("ARAZZO_SERIALIZATION")] : [])
+                + (upstream ? [.define("ARAZZO_UPSTREAM_SERIALIZATION")] : []),
             plugins: [
                 .plugin(name: "BenchmarkPlugin", package: "package-benchmark")
             ]
@@ -35,7 +48,31 @@ let package = Package(
         .executableTarget(name: "p50", path: "Tools/P50", swiftSettings: strictSettings),
         // Reads an exported Time Profiler table and prints the hottest functions (scripts/profile.sh).
         .executableTarget(name: "hotspots", path: "Tools/Hotspots", swiftSettings: strictSettings),
-    ],
+    ]
+        + (upstream
+            ? [
+                .target(
+                    name: "UpstreamCodecs",
+                    dependencies: [
+                        .product(name: "ArazzoKit", package: "swift-arazzo"),
+                        .product(name: "JSONPathSerialization", package: "swift-jsonpath"),
+                        .product(name: "YAMLSerialization", package: "swift-yaml"),
+                        .product(name: "YAML", package: "swift-yaml"),
+                        .product(name: "SerializationJSON", package: "swift-serialization"),
+                    ],
+                    path: "Sources/UpstreamCodecs",
+                    swiftSettings: strictSettings
+                ),
+                .testTarget(
+                    name: "UpstreamIntegrationTests",
+                    dependencies: [
+                        "UpstreamCodecs",
+                        .product(name: "ArazzoKit", package: "swift-arazzo"),
+                        .product(name: "ArazzoKitYAML", package: "swift-arazzo"),
+                    ],
+                    swiftSettings: strictSettings
+                ),
+            ] : []),
     swiftLanguageModes: [.v6]
 )
 
