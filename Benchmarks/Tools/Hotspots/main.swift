@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationXML)
+import FoundationXML
+#endif
 
 // Usage: swift run --package-path Benchmarks hotspots profile.xml [count]
 // profile.xml is `xcrun xctrace export --xpath '…/table[@schema="time-profile"]'` (scripts/profile.sh writes it).
@@ -57,7 +60,11 @@ let count = arguments.count > 2 ? Int(arguments[2]) ?? 20 : 20
 let reader = ProfileReader()
 // `XMLParser.delegate` is `unowned(unsafe)` on Darwin (SE-0458 flags the store). Safe: `reader` is a top-level
 // constant, so it outlives `parser.parse()`, the only use of the delegate.
+#if canImport(Darwin)
 unsafe parser.delegate = reader
+#else
+parser.delegate = reader
+#endif
 guard parser.parse() else {
     print("could not read \(arguments[1]): \(parser.parserError.map { "\($0)" } ?? "unknown error")")
     exit(1)
@@ -80,8 +87,13 @@ for frames in reader.samples where !frames.isEmpty {
 func report(_ title: String, _ counts: [String: Int], of total: Int) {
     print(title)
     for (name, samples) in counts.sorted(by: { $0.value > $1.value }).prefix(count) {
-        // `String(format:)` takes C variadic arguments (SE-0458 flags them). Safe: one `%f` and one `Double`.
-        print(unsafe String(format: "%5.1f%%  ", 100 * Double(samples) / Double(max(total, 1))) + name)
+        #if canImport(Darwin)
+        // Darwin's C variadic call is safe here: one `%f` and one `Double`.
+        let percent = unsafe String(format: "%5.1f%%  ", 100 * Double(samples) / Double(max(total, 1)))
+        #else
+        let percent = String(format: "%5.1f%%  ", 100 * Double(samples) / Double(max(total, 1)))
+        #endif
+        print(percent + name)
     }
 }
 print("\(total) samples")

@@ -42,7 +42,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.swift == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     # 6.4 is the floor (swift-jsonpath 1.0 needs Swift tools 6.4), pinned to a patch release so a new image never
     # changes a result unannounced; bump it with the Soundness images. Warnings are errors (`treatAllWarnings`).
     container: swift:6.4.3
@@ -60,6 +60,28 @@ jobs:
         run: swift build --disable-default-traits
       - name: Consumer package
         run: swift test --package-path Consumer
+      - name: Swift Serialization trait
+        env:
+          SWIFT_SERIALIZATION: "1"
+        run: |
+          swift package reset
+          rm -f Package.resolved
+          swift test --traits YAML,Serialization
+          test "$(grep -c '"branch" : "feature/swift-serialization-trait"' Package.resolved)" -eq 2
+          swift package show-dependencies | grep 'swift-jsonpath<.*traits: Serialization'
+          swift package show-dependencies | grep 'swift-yaml<.*traits: Serialization'
+          swift package --traits YAML,Serialization resolve swift-serialization --version 0.1.0
+          swift test --traits YAML,Serialization
+      - name: Swift Serialization consumer
+        run: |
+          swift package --package-path Consumer reset
+          rm -f Consumer/Package.resolved
+          SWIFT_SERIALIZATION=1 swift test --package-path Consumer
+      - name: Upstream Serialization integration
+        env:
+          SWIFT_SERIALIZATION: "1"
+          ARAZZO_UPSTREAM_SERIALIZATION: "1"
+        run: swift test --package-path Benchmarks --filter UpstreamIntegrationTests
 
   macos:
     name: macOS (Xcode 27)

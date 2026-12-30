@@ -1,10 +1,20 @@
 import ArazzoKit
 import ArazzoKitBuilder
 import ArazzoKitYAML
+#if ARAZZO_SERIALIZATION
+import ArazzoKitSerialization
+#endif
 import Testing
 
 /// Everyday use of the three products from another package, through their public API only.
 struct ConsumerTests {
+    #if ARAZZO_SERIALIZATION
+    @Test func swiftSerializationRoundTrip() throws {
+        let document = try Arazzo.Document(yaml: Self.yaml)
+        #expect(try ArazzoSerialization.decode(ArazzoSerialization.encode(document)) == document)
+    }
+    #endif
+
     static let yaml = """
         arazzo: 1.0.1
         info:

@@ -490,7 +490,7 @@ let order      = try workflow.executionOrder(components: document.components)   
         </tbody>
       </table>
     </div>
-    <p class="small">Benchmarks use <a href="https://github.com/ordo-one/package-benchmark">package-benchmark</a> and live in the repository: <code>swift package --package-path Benchmarks benchmark</code>.</p>
+    <p class="small">Benchmarks use <a href="https://github.com/ordo-one/package-benchmark">package-benchmark</a> and live in the repository: <code>swift package --package-path Benchmarks benchmark</code>. The opt-in Swift Serialization bridge is an interoperability adapter, not a claimed speedup. <a href="https://github.com/mackoj/swift-arazzo/blob/main/docs/performance.md">Measurements</a> include intermediate trees and a separate experiment using the unreleased JSONPath and YAML serialization PRs.</p>
   </div>
 </section>
 
@@ -518,6 +518,7 @@ targets: [
           <li><strong><code>ArazzoKit</code></strong>: models, expressions, evaluation and validation. Depends only on swift-jsonpath.</li>
           <li><strong><code>ArazzoKitYAML</code></strong>: YAML decoding and encoding on <a href="https://github.com/mackoj/swift-yaml">swift-yaml</a> (pure Swift), behind the <code>YAML</code> package trait (on by default). Turn it off with <code>traits: []</code> to skip building swift-yaml.</li>
           <li><strong><code>ArazzoKitBuilder</code></strong>: a result-builder DSL that writes documents in Swift. Depends only on <code>ArazzoKit</code>.</li>
+          <li><strong><code>ArazzoKitSerialization</code></strong>: an experimental JSON adapter for official swift-serialization 0.1.x. Opt in with the <code>Serialization</code> trait and <code>SWIFT_SERIALIZATION=1</code>; Apple deployment targets become 27 and unreleased JSONPath and YAML branches are selected. SwiftPM versioned consumers cannot use these branch dependencies; use a local checkout or branch until upstream releases. The existing Codable models and YAML API stay unchanged. See the <a href="https://github.com/mackoj/swift-arazzo#swift-serialization-opt-in">setup and limitations</a>.</li>
           <li>API reference on the <a href="https://swiftpackageindex.com/mackoj/swift-arazzo/documentation/arazzokit">Swift Package Index</a>; guide and examples in the <a href="https://github.com/mackoj/swift-arazzo#readme">README</a>.</li>
         </ul>
         <div class="cta">
