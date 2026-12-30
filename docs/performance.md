@@ -33,16 +33,16 @@ and Codable models, so the comparison measures the complete bridge, not direct m
 SWIFT_SERIALIZATION=1 swift package --package-path Benchmarks benchmark --filter '.*JSON.*large'
 ```
 
-On 2026-12-30, two runs on an 18-core Apple silicon Mac (48 GB, macOS 27.3, Swift 6.4, swift-serialization 0.1.0)
-produced the following p50 ranges and malloc counts for the ~500 KB description:
+On 2026-12-30, two runs on an otherwise idle Apple M5 Pro (18 cores, 48 GB, macOS 27.3, Xcode Swift 6.4.4,
+swift-serialization 0.1.2) produced these p50 wall times and malloc counts for the ~500 KB description:
 
 | JSON operation | Existing API: p50 / mallocs | Serialization bridge: p50 / mallocs |
 |---|---:|---:|
-| Decode | 22.00–38.54 ms / 89,413 | 26.82–58.92 ms / 98,674 |
-| Encode | 7.75–8.44 ms / 25,968 | 8.63–9.30 ms / 31,080 |
+| Decode | 7.8 ms / 89,413 | 8.4 ms / 98,674 |
+| Encode | 2.74 ms / 25,968 | 3.23 ms / 31,080 |
 
-The shared machine was not idle, and the time ranges varied substantially; these measurements are not evidence of a
-speedup. Allocation counts were identical across the two runs. Input bytes were prepared before timing.
+The bridge is slower: 7% to decode and 18% to encode. Times were measured without malloc or retain instrumentation;
+mallocs come from a separate pass. Input bytes were prepared before timing.
 
 ### Upstream Serialization experiments
 
@@ -91,18 +91,17 @@ selection and input preparation are outside the timed region. The integration te
 the results. These are not direct swift-serialization conformances on Arazzo models; they are JSON-shaped values, so
 YAML-specific tags and arbitrary precision outside `JSONValue`'s range are not preserved.
 
-On 2026-12-30, two macOS 27.3 runs with Swift 6.4 on an 18-core Apple silicon Mac (48 GB), swift-serialization 0.1.0,
-JSONPath `e740985f20bdd4cd7e81067c327dcd2b0a266c4d` and YAML
-`3662279c0fc6a07eb308fd814ae9a08ee9821b60` gave these p50 ranges and malloc counts:
+The same two runs, with JSONPath `e740985f20bdd4cd7e81067c327dcd2b0a266c4d` and YAML
+`3662279c0fc6a07eb308fd814ae9a08ee9821b60`, gave:
 
 | Operation | Existing API: p50 / mallocs | Upstream pipeline: p50 / mallocs |
 |---|---:|---:|
-| Decode large JSON | 10.30–10.39 ms / 89,413 | 11.40–11.62 ms / 105,531 |
-| Encode large JSON | 3.77–3.78 ms / 25,968 | 3.77–3.87 ms / 25,975 |
-| Decode large YAML | 30.20–31.02 ms / 221,110 | 28.53–29.33 ms / 181,436 |
-| Encode large YAML | 13.65–13.83 ms / 50,079 | 14.61–14.83 ms / 83,832 |
-| Decode selected workflow IDs | 10 µs / 109 | 1–2 µs / 1 |
-| Encode selected workflow IDs | 13–14 µs / 115 | 7–8 µs / 103 |
+| Decode large JSON | 7.8 ms / 89,413 | 8.8 ms / 105,531 |
+| Encode large JSON | 2.74 ms / 25,968 | 2.97 ms / 25,975 |
+| Decode large YAML | 23.7 ms / 221,110 | 21.4 ms / 181,436 |
+| Encode large YAML | 10.9 ms / 50,079 | 11.6 ms / 83,832 |
+| Decode selected workflow IDs | 6 µs / 109 | 1 µs / 1 |
+| Encode selected workflow IDs | 7 µs / 115 | 5 µs / 103 |
 
 Both sides used the specified PR revisions. The workflow-ID measurements compare decoding an existing JSON array with
 decoding the equivalent array of selected values; their structures and outputs match, but the APIs differ. Results
