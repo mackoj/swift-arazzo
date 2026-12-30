@@ -48,9 +48,22 @@ speedup. Allocation counts were identical across the two runs. Input bytes were 
 
 The separate benchmark package can also exercise the unreleased `JSONPathSerialization` and `YAMLSerialization`
 products from [swift-jsonpath#22](https://github.com/mackoj/swift-jsonpath/pull/22) and
-[swift-yaml#14](https://github.com/mackoj/swift-yaml/pull/14). This is an experiment, not a dependency of any released
-Arazzo product. It requires Swift 6.4 and Apple deployment target 27. From a clean Arazzo checkout, fetch the exact
-revisions used for the measurements below (the PR branches may have moved since):
+[swift-yaml#14](https://github.com/mackoj/swift-yaml/pull/14). With `SWIFT_SERIALIZATION=1`, both the Arazzo and
+benchmark manifests select those PR branches with their `Serialization` traits; no edit overrides are needed. This
+experimental configuration requires Swift 6.4 and Apple deployment target 27, and cannot be consumed through a
+versioned Arazzo dependency while its dependencies use branches. Use a clean checkout:
+
+```sh
+SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift package --package-path Benchmarks resolve
+SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift package --package-path Benchmarks resolve swift-serialization --version 0.1.0
+SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift test --package-path Benchmarks --filter UpstreamIntegrationTests
+SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift package --package-path Benchmarks show-dependencies
+SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift package --package-path Benchmarks benchmark --filter 'Serialization.*large' --filter '^(Decode|Encode) (JSON|YAML), large$' --filter 'workflow IDs'
+```
+
+Check `show-dependencies` reports the `Serialization` trait on **both** dependencies and inspect
+`Benchmarks/Package.resolved` for their actual revisions. Branch heads can move. To reproduce the particular revisions
+measured below, after the first `resolve` and before the test and benchmark commands above, use local edit overrides:
 
 ```sh
 mkdir -p .build/upstream
@@ -63,21 +76,15 @@ git -C .build/upstream/swift-yaml checkout --detach 3662279c0fc6a07eb308fd814ae9
 git -C .build/upstream/swift-jsonpath rev-parse HEAD
 git -C .build/upstream/swift-yaml rev-parse HEAD
 
-SWIFT_SERIALIZATION=1 swift package --package-path Benchmarks resolve
-SWIFT_SERIALIZATION=1 swift package --package-path Benchmarks edit swift-jsonpath --path "$PWD/.build/upstream/swift-jsonpath"
-SWIFT_SERIALIZATION=1 swift package --package-path Benchmarks edit swift-yaml --path "$PWD/.build/upstream/swift-yaml"
-
-SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift package --package-path Benchmarks resolve swift-serialization --version 0.1.0
-SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift test --package-path Benchmarks --filter UpstreamIntegrationTests
-SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift package --package-path Benchmarks show-dependencies
-SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift package --package-path Benchmarks benchmark --filter 'Serialization.*large' --filter '^(Decode|Encode) (JSON|YAML), large$' --filter 'workflow IDs'
-
-# Restore the benchmark package's released dependencies afterwards.
-env -u SWIFT_SERIALIZATION -u ARAZZO_UPSTREAM_SERIALIZATION swift package --package-path Benchmarks unedit swift-jsonpath
-env -u SWIFT_SERIALIZATION -u ARAZZO_UPSTREAM_SERIALIZATION swift package --package-path Benchmarks unedit swift-yaml
+SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift package --package-path Benchmarks edit swift-jsonpath --path "$PWD/.build/upstream/swift-jsonpath"
+SWIFT_SERIALIZATION=1 ARAZZO_UPSTREAM_SERIALIZATION=1 swift package --package-path Benchmarks edit swift-yaml --path "$PWD/.build/upstream/swift-yaml"
 ```
 
-Check `show-dependencies` reports the `Serialization` trait on **both** edited dependencies. The JSON and YAML
+Afterwards, use the same environment variables with `swift package --package-path Benchmarks unedit` for each package.
+Use a separate clean checkout for default benchmarks, or reset the benchmark workspace and remove its generated
+`Package.resolved` when switching configurations; resetting removes build artifacts and edit-mode state.
+
+The JSON and YAML
 pipelines read or write `JSONValue` through the upstream protocols, then bridge to the existing Arazzo Codable model.
 The workflow ID benchmarks use `CommonJSONValueDecoder` and `CommonJSONValueEncoder` on JSONPath query results;
 selection and input preparation are outside the timed region. The integration tests and benchmark preconditions check
@@ -97,7 +104,7 @@ JSONPath `e740985f20bdd4cd7e81067c327dcd2b0a266c4d` and YAML
 | Decode selected workflow IDs | 10 µs / 109 | 1–2 µs / 1 |
 | Encode selected workflow IDs | 13–14 µs / 115 | 7–8 µs / 103 |
 
-Both sides use the edited PR checkouts. The workflow-ID measurements compare decoding an existing JSON array with
+Both sides used the specified PR revisions. The workflow-ID measurements compare decoding an existing JSON array with
 decoding the equivalent array of selected values; their structures and outputs match, but the APIs differ. Results
 are specific to these revisions and workload, not promises about the released packages.
 

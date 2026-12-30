@@ -32,8 +32,16 @@ let package = Package(
         .default(enabledTraits: ["YAML"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/mackoj/swift-jsonpath.git", from: "1.0.0"),
-        .package(url: "https://github.com/mackoj/swift-yaml.git", from: "1.0.0"),
+        serialization
+            ? .package(
+                url: "https://github.com/mackoj/swift-jsonpath.git", branch: "feature/swift-serialization-trait",
+                traits: ["Serialization"])
+            : .package(url: "https://github.com/mackoj/swift-jsonpath.git", from: "1.0.0"),
+        serialization
+            ? .package(
+                url: "https://github.com/mackoj/swift-yaml.git", branch: "feature/swift-serialization-trait",
+                traits: ["Serialization"])
+            : .package(url: "https://github.com/mackoj/swift-yaml.git", from: "1.0.0"),
     ]
         + (serialization
             ? [.package(url: "https://github.com/swiftlang/swift-serialization.git", .upToNextMinor(from: "0.1.0"))]

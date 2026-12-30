@@ -16,15 +16,18 @@ let package = Package(
     dependencies: [
         .package(name: "swift-arazzo", path: "..", traits: serialization ? ["YAML", "Serialization"] : ["YAML"]),
         // For the compiled-JSONPath benchmark, the floor a `jsonpath` criterion could reach.
-        upstream
+        serialization
             ? .package(
-                url: "https://github.com/mackoj/swift-jsonpath.git", from: "1.0.0", traits: ["Serialization"])
+                url: "https://github.com/mackoj/swift-jsonpath.git", branch: "feature/swift-serialization-trait",
+                traits: ["Serialization"])
             : .package(url: "https://github.com/mackoj/swift-jsonpath.git", from: "1.0.0"),
         .package(url: "https://github.com/ordo-one/package-benchmark.git", from: "1.47.1"),
     ]
         + (upstream
             ? [
-                .package(url: "https://github.com/mackoj/swift-yaml.git", from: "1.0.0", traits: ["Serialization"]),
+                .package(
+                    url: "https://github.com/mackoj/swift-yaml.git", branch: "feature/swift-serialization-trait",
+                    traits: ["Serialization"]),
                 .package(url: "https://github.com/swiftlang/swift-serialization.git", .upToNextMinor(from: "0.1.0")),
             ] : []),
     targets: [

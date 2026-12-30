@@ -64,11 +64,24 @@ jobs:
         env:
           SWIFT_SERIALIZATION: "1"
         run: |
+          swift package reset
+          rm -f Package.resolved
           swift test --traits YAML,Serialization
+          test "$(grep -c '"branch" : "feature/swift-serialization-trait"' Package.resolved)" -eq 2
+          swift package show-dependencies | grep 'swift-jsonpath<.*traits: Serialization'
+          swift package show-dependencies | grep 'swift-yaml<.*traits: Serialization'
           swift package --traits YAML,Serialization resolve swift-serialization --version 0.1.0
           swift test --traits YAML,Serialization
       - name: Swift Serialization consumer
-        run: SWIFT_SERIALIZATION=1 swift test --package-path Consumer
+        run: |
+          swift package --package-path Consumer reset
+          rm -f Consumer/Package.resolved
+          SWIFT_SERIALIZATION=1 swift test --package-path Consumer
+      - name: Upstream Serialization integration
+        env:
+          SWIFT_SERIALIZATION: "1"
+          ARAZZO_UPSTREAM_SERIALIZATION: "1"
+        run: swift test --package-path Benchmarks --filter UpstreamIntegrationTests
 
   macos:
     name: macOS (Xcode 27)

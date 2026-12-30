@@ -80,16 +80,29 @@ JSON remains available through `ArazzoKit`:
 The experimental adapter uses official [swift-serialization 0.1.x](https://github.com/swiftlang/swift-serialization)
 (0.1.0 or later within that minor release)
 and is off by default. It requires Swift 6.4 and, on Apple platforms, deployment target 27. Set
-`SWIFT_SERIALIZATION=1` **for every SwiftPM resolve, build and test**, and enable the trait in the consuming package:
+`SWIFT_SERIALIZATION=1` **for every SwiftPM resolve, build and test**, and enable the trait in the consuming package.
+The opt-in manifest selects the `feature/swift-serialization-trait` branches of
+[swift-jsonpath](https://github.com/mackoj/swift-jsonpath/pull/22) and
+[swift-yaml](https://github.com/mackoj/swift-yaml/pull/14), with their `Serialization` traits enabled.
+These branches are unreleased and may change. The default manifest continues to use their 1.x releases.
+
+**SwiftPM release limitation:** a versioned package cannot depend on branch-based dependencies. Until the upstream
+integrations are released and Arazzo switches to version requirements, use a local checkout or a branch dependency on
+Arazzo for the opt-in; do not rely on a versioned Arazzo release for this configuration. For a local checkout:
 
 ```swift
-.package(url: "https://github.com/mackoj/swift-arazzo.git", from: "1.0.0", traits: ["YAML", "Serialization"]),
+.package(name: "swift-arazzo", path: "../swift-arazzo", traits: ["YAML", "Serialization"]),
 // In the target dependencies:
 .product(name: "ArazzoKitSerialization", package: "swift-arazzo"),
 ```
 
-Omit `YAML` to opt out of YAML as well. Without the environment variable the dependency is not declared and the
-existing platform floors remain 26; the variable is needed because a package manifest cannot inspect selected traits.
+Omit `YAML` to opt out of building Arazzo's YAML product. Both upstream branch dependencies still enable their
+`Serialization` traits in this experimental configuration. Without the environment variable, swift-serialization is
+not declared and the existing platform floors remain 26; the variable is needed because a package manifest cannot
+inspect selected traits. Use separate clean checkouts when switching modes: SwiftPM can retain a resolved release
+checkout that has no `Serialization` trait and fail before re-resolving. Alternatively reset the affected package's
+SwiftPM workspace and remove its generated `Package.resolved` before switching; resetting removes build artifacts
+and edit-mode state.
 For this repository's tests run `SWIFT_SERIALIZATION=1 swift test --traits YAML,Serialization`.
 
 ```swift
@@ -608,8 +621,8 @@ allocations, retains and peak memory. Baselines for macOS and Linux are in `Benc
 
 The opt-in Swift Serialization bridge has [separate JSON comparisons](docs/performance.md); it is an interoperability
 adapter, not a claimed performance improvement. The benchmark package also has an
-[experimental comparison using the upstream JSONPath and YAML serialization PRs](docs/performance.md#upstream-serialization-experiments);
-these unreleased branches are never required by the library.
+[experimental comparison using the upstream JSONPath and YAML serialization PRs](docs/performance.md#upstream-serialization-experiments),
+which are selected by the opt-in manifest.
 
 ```sh
 swift package --package-path Benchmarks benchmark
