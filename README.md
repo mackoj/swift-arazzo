@@ -441,7 +441,7 @@ let count = try JSONPath("$.store.book.length()", dialect: .jayway)             
 var mutable = document
 try mutable.replace(JSONPath("$..price"), with: 0)
 try mutable.remove(JSONPath("$.store.bicycle"))
-try mutable.map(JSONPath("$..title")) { .string($0.stringValue!.uppercased()) }
+try mutable.map(JSONPath("$..title")) { .replace(.string($0.stringValue!.uppercased())) }
 try mutable.set("new", at: JSONPointer("/store/book/0/tag"))
 ```
 
