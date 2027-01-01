@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- swift-jsonpath 1.2 is now the minimum. `ArazzoKit` re-exports it, so its source breaks reach clients: the closure of
+  `JSONValue.map(_:_:)` returns `.replace(_:)` or `.remove`, and a `switch` over every `JSONValue` case needs
+  `.unsignedInteger`. Its [migration notes](https://github.com/mackoj/swift-jsonpath#migrating-from-11) list the rest.
+- A simple condition compares integers from `Int.max` to `UInt64.max` exactly, in the data and in the condition. They
+  were rounded to a `Double`, so a 64-bit identifier could equal a different one.
+
 ## 1.1.0 (2027-01-01)
 
 Apple platforms down to macOS 13, iOS 16, tvOS 16, watchOS 9 and visionOS 1, instead of OS 26: swift-yaml 1.1.0 no

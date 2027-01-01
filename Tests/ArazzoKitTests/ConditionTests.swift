@@ -55,6 +55,27 @@ struct ConditionTests {
         #expect(try parsed.evaluate(in: Self.context) == expected, "\(parsed)")
     }
 
+    /// 64-bit identifiers above `Int.max` compare exactly, where a `Double` has the same value for both of these.
+    @Test(
+        "Large integers",
+        arguments: [
+            ("$inputs.id == 12345678901234567890", true),
+            ("$inputs.id == 12345678901234567891", false),
+            ("$inputs.id != 12345678901234567891", true),
+            ("$inputs.id < 12345678901234567891", true),
+            ("$inputs.id > 9223372036854775807", true),
+            ("-1 < $inputs.id", true),
+            ("$inputs.id == '12345678901234567890'", true),
+            ("$inputs.text == 12345678901234567890", true),
+            ("$inputs.text >= 12345678901234567891", false),
+            ("$inputs.id > 1.5", true),
+        ])
+    func comparesLargeIntegers(_ condition: String, _ expected: Bool) throws {
+        let inputs = try JSONValue(parsing: #"{"id": 12345678901234567890, "text": "12345678901234567890"}"#)
+        let context = Arazzo.EvaluationContext(inputs: inputs)
+        #expect(try Arazzo.Condition(condition).evaluate(in: context) == expected)
+    }
+
     /// A caller tells the four outcomes apart: `false`, and the three errors (#26).
     @Test func evaluationOutcomes() throws {
         let missing = expression("$response.body#/missing")

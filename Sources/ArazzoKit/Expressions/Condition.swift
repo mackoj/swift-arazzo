@@ -158,16 +158,12 @@ extension Arazzo.Condition {
         if lhs.doubleValue != nil || rhs.doubleValue != nil || isOrdering,
             let l = lhs.numericValueForComparison, let r = rhs.numericValueForComparison
         {
-            if case .integer(let a)? = lhs.exactInteger, case .integer(let b)? = rhs.exactInteger {
-                switch op {
-                case .equal: return a == b
-                case .notEqual: return a != b
-                case .less: return a < b
-                case .lessOrEqual: return a <= b
-                case .greater: return a > b
-                case .greaterOrEqual: return a >= b
-                case .and, .or: return false
-                }
+            switch (lhs.exactInteger, rhs.exactInteger) {
+            case (.integer(let a)?, .integer(let b)?): return compareIntegers(a, op, b)
+            case (.integer(let a)?, .unsignedInteger(let b)?): return compareIntegers(a, op, b)
+            case (.unsignedInteger(let a)?, .integer(let b)?): return compareIntegers(a, op, b)
+            case (.unsignedInteger(let a)?, .unsignedInteger(let b)?): return compareIntegers(a, op, b)
+            default: break
             }
             switch op {
             case .equal: return l == r
@@ -206,6 +202,19 @@ extension Arazzo.Condition {
             }
         }
     }
+
+    private static func compareIntegers(_ a: some BinaryInteger, _ op: BinaryOperator, _ b: some BinaryInteger) -> Bool
+    {
+        switch op {
+        case .equal: a == b
+        case .notEqual: a != b
+        case .less: a < b
+        case .lessOrEqual: a <= b
+        case .greater: a > b
+        case .greaterOrEqual: a >= b
+        case .and, .or: false
+        }
+    }
 }
 
 extension JSONValue {
@@ -214,8 +223,7 @@ extension JSONValue {
 
     var numericValueForComparison: Double? {
         switch self {
-        case .integer(let v): Double(v)
-        case .number(let v): v
+        case .integer, .unsignedInteger, .number: doubleValue
         case .string(let s): Self.numericLiteral(s)?.doubleValue
         default: nil
         }
@@ -224,11 +232,10 @@ extension JSONValue {
     /// An integer value (also for integral numeric strings), for exact comparisons.
     var exactInteger: JSONValue? {
         switch self {
-        case .integer:
+        case .integer, .unsignedInteger:
             return self
         case .string(let s):
-            if case .integer? = Self.numericLiteral(s) { return Self.numericLiteral(s) }
-            return nil
+            return Self.numericLiteral(s)?.exactInteger
         default:
             return nil
         }
@@ -241,7 +248,7 @@ extension JSONValue {
             let value = try? JSONValue(parsing: trimmed)
         else { return nil }
         switch value {
-        case .integer, .number: return value
+        case .integer, .unsignedInteger, .number: return value
         default: return nil
         }
     }
@@ -251,7 +258,7 @@ extension JSONValue {
 
 private enum ConditionToken: Equatable {
     case expression(String)
-    case number(Double, integer: Int?)
+    case number(JSONValue)
     case string(String)
     case identifier(String)  // true, false, null
     case op(String)
@@ -367,7 +374,13 @@ private struct ConditionParser {
                 }
                 let text = String(source[i..<j])
                 guard let number = Double(text) else { throw fail("invalid number '\(text)'") }
-                tokens.append(.number(number, integer: isInteger ? Int(text) : nil))
+                if isInteger, let integer = Int(text) {
+                    tokens.append(.number(.integer(integer)))
+                } else if isInteger, let integer = UInt64(text) {
+                    tokens.append(.number(.unsignedInteger(integer)))
+                } else {
+                    tokens.append(.number(.number(number)))
+                }
                 i = j
             case "=", "!", "<", ">":
                 if scalar(after: i) == "=" {
@@ -462,9 +475,8 @@ private struct ConditionParser {
             let inner = try parseOr()
             guard advance() == .rightParen else { throw fail("missing ')'") }
             return inner
-        case .number(let value, let integer):
-            if let integer { return .literal(.integer(integer)) }
-            return .literal(.number(value))
+        case .number(let value):
+            return .literal(value)
         case .string(let value):
             return .literal(.string(value))
         case .identifier(let name):
@@ -486,7 +498,7 @@ private struct ConditionParser {
                 if current == .leftBracket {
                     position += 1
                     switch advance() {
-                    case .number(_, let index?)?:
+                    case .number(.integer(let index))?:
                         accessors.append(.index(index))
                     case .string(let key)?:
                         accessors.append(.property(key))
