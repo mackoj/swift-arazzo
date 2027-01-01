@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2027-01-02)
 
 - swift-jsonpath 1.2 is now the minimum. `ArazzoKit` re-exports it, so its source breaks reach clients: the closure of
   `JSONValue.map(_:_:)` returns `.replace(_:)` or `.remove`, and a `switch` over every `JSONValue` case needs
