@@ -11,8 +11,8 @@ version you are on:
 
 ## Toolchain, platforms and YAML (0.2.0)
 
-- **Swift 6.2 or later, and OS 26 on Apple platforms.** swift-yaml uses `Span` and `InlineArray`. Linux has no OS
-  floor. 0.1.x stays on Yams for older toolchains.
+- **Swift 6.2 or later, and OS 26 on Apple platforms.** Linux has no OS floor. 0.1.x stays on Yams for older
+  toolchains. After 1.0.0 the OS floor is macOS 13, iOS 16, tvOS 16, watchOS 9 and visionOS 1 again.
 - **YAML comes from [swift-yaml](https://github.com/mackoj/swift-yaml), not Yams.** `Document(yaml:)`,
   `yamlString(sortKeys:)` and `ArazzoYAML.decode`/`encode` keep their signatures. Their errors change:
 

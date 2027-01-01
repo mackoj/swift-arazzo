@@ -14,7 +14,7 @@ let arazzo: Package.Dependency =
 
 let package = Package(
     name: "Consumer",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v13)],
     dependencies: [arazzo],
     targets: [
         .testTarget(
