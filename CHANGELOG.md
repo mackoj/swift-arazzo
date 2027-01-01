@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Apple platforms down to macOS 13, iOS 16, tvOS 16, watchOS 9 and visionOS 1, instead of OS 26: swift-yaml 1.1.0 no
+longer needs it. That version is now the minimum; since 1.0.2 swift-yaml also rejects an unclosed collection in a flow
+mapping (`{{`), which made it loop without end. No API change.
+
 ## 1.0.0 (2026-12-08)
 
 The first stable release: 1.x keeps this API. It is 1.0.0-rc.1 with the README and site installing 1.0.0; the rc

@@ -54,8 +54,8 @@ targets: [
 ]
 ```
 
-Requires Swift 6.4+. Platforms: Linux, macOS 26+, iOS 26+, tvOS 26+, watchOS 26+, visionOS 26+ (0.1.x supports
-macOS 13+ and Swift 6.0, on Yams).
+Requires Swift 6.4+. Platforms: Linux, macOS 13+, iOS 16+, tvOS 16+, watchOS 9+, visionOS 1+ (0.1.x supports
+Swift 6.0, on Yams).
 Upgrading from 0.x: the [migration guide](docs/migrating-to-1.0.md) gives each breaking change a before and after,
 and [CHANGELOG.md](CHANGELOG.md) lists them as tables.
 

@@ -4,12 +4,12 @@ import PackageDescription
 let package = Package(
     name: "swift-arazzo",
     platforms: [
-        // swift-yaml (the `YAML` trait) uses `Span` and `InlineArray`, which ship in the OS 26 standard library.
-        .macOS(.v26),
-        .iOS(.v26),
-        .tvOS(.v26),
-        .watchOS(.v26),
-        .visionOS(.v26),
+        // The minimums of swift-jsonpath and swift-yaml.
+        .macOS(.v13),
+        .iOS(.v16),
+        .tvOS(.v16),
+        .watchOS(.v9),
+        .visionOS(.v1),
     ],
     products: [
         // The core models, runtime expressions, condition evaluation and validation.
@@ -29,7 +29,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/mackoj/swift-jsonpath.git", from: "1.0.0"),
-        .package(url: "https://github.com/mackoj/swift-yaml.git", from: "1.0.0"),
+        .package(url: "https://github.com/mackoj/swift-yaml.git", from: "1.1.0"),
     ],
     targets: [
         .target(
